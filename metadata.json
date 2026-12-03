@@ -1,0 +1,6 @@
+{
+  "name": "Ādikāvya — Vālmīki Rāmāyaṇa Scholarly AI & Multilingual Corpus",
+  "description": "A from-scratch multilingual textual intelligence and archival reader for the entire Vālmīki Rāmāyaṇa across Sanskrit, IAST transliteration, Telugu, English, and Hindi with verified verse citations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

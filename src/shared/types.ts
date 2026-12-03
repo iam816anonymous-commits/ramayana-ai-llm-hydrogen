@@ -1,0 +1,111 @@
+import type { ScholarlyLanguage, SupportedScript } from './linguistics';
+
+export type KandaId =
+  | 'bala'
+  | 'ayodhya'
+  | 'aranya'
+  | 'kishkindha'
+  | 'sundara'
+  | 'yuddha'
+  | 'uttara';
+
+export interface KandaMetadata {
+  id: KandaId;
+  number: number;
+  nameIAST: string;
+  nameEnglish: string;
+  nameDevanagari: string;
+  nameTelugu: string;
+  sargaCount: number;
+  shlokaCount: number;
+  summary: string;
+}
+
+export type SourceRepoId = 'venkatreddy' | 'iitk_shloka_dataset' | 'gitapress';
+
+export interface UnifiedShloka {
+  /** Canonical ID, e.g. "1.1.1" */
+  id: string;
+  kandaId: KandaId;
+  kandaNumber: number;
+  kandaName: string;
+  sarga: number;
+  shloka: number;
+  /** Devanagari Sanskrit text */
+  sanskritDevanagari: string;
+  /** IAST transliteration (computed or curated) */
+  sanskritIAST: string;
+  /** Sanskrit rendered directly in Telugu script (తెలుగు లిపి) */
+  sanskritTeluguScript: string;
+  /** Word-by-word gloss (pratipadartha) */
+  wordByWord: string;
+  /** Primary English scholarly translation */
+  englishTranslation: string;
+  /** Secondary English recension (e.g. Gita Press / Venkatreddy M.N. Dutt) when distinct */
+  englishSecondary?: string;
+  /** Telugu translation (తెలుగు తాత్పర్యం) from Venkatreddy / Telugu Wikisource when available */
+  teluguTranslation?: string;
+  /** Hindi translation (हिन्दी अनुवाद) from Venkatreddy when available */
+  hindiTranslation?: string;
+  /** Sarga contextual heading from Gita Press / summary */
+  sargaHeading?: string;
+  /** Verified source repositories contributing to this verse */
+  sources: SourceRepoId[];
+}
+
+export interface CorpusManifest {
+  totalShlokas: number;
+  totalSargas: number;
+  kandas: KandaMetadata[];
+  sources: Array<{
+    id: SourceRepoId;
+    title: string;
+    repository: string;
+    languages: string[];
+    description: string;
+    verseCount: number;
+  }>;
+  builtAt: string;
+}
+
+export interface CitationEvidence {
+  shloka: UnifiedShloka;
+  citationLabel: string;
+  score: number;
+  matchedTerms: string[];
+  matchReason: string;
+}
+
+export interface ScholarlyResponse {
+  query: string;
+  detectedLanguage: ScholarlyLanguage;
+  detectedScript: SupportedScript;
+  inScope: boolean;
+  confidence: number;
+  /** Structured scholarly prose generated strictly from retrieved corpus verses */
+  thesis: string;
+  exposition: Array<{
+    heading: string;
+    body: string;
+    citationIds: string[];
+  }>;
+  linguisticNote?: string;
+  recensionNote?: string;
+  /** Verified primary source citations */
+  citations: CitationEvidence[];
+  /** Query canonicalization & neural inference trace */
+  analysisTrace: {
+    canonicalTokens: string[];
+    directCitationMatch: string | null;
+    corpusCoverageCount: number;
+    processingMs: number;
+    neuralInference?: {
+      intent: string;
+      intentConfidence: number;
+      inScopeProbability: number;
+      semanticNeighbors: Array<{ term: string; similarity: number }>;
+      embeddingDim: number;
+      vocabSize: number;
+    };
+  };
+}

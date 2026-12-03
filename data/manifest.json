@@ -1,0 +1,124 @@
+{
+  "totalShlokas": 24483,
+  "totalSargas": 648,
+  "kandas": [
+    {
+      "id": "bala",
+      "number": 1,
+      "nameIAST": "Bāla Kāṇḍa",
+      "nameEnglish": "Bala Kanda",
+      "nameDevanagari": "बालकाण्डम्",
+      "nameTelugu": "బాలకాండము",
+      "sargaCount": 77,
+      "shlokaCount": 2275,
+      "summary": "The Book of Youth: Nārada’s summary to Vālmīki, the birth of Śrī Rāma and his brothers in Ayodhyā, Viśvāmitra’s yajña protection, and Rāma’s marriage to Sītā in Mithilā."
+    },
+    {
+      "id": "ayodhya",
+      "number": 2,
+      "nameIAST": "Ayodhyā Kāṇḍa",
+      "nameEnglish": "Ayodhya Kanda",
+      "nameDevanagari": "अयोध्याकाण्डम्",
+      "nameTelugu": "అయోధ్యకాండము",
+      "sargaCount": 119,
+      "shlokaCount": 4385,
+      "summary": "The Book of Ayodhyā: preparations for Rāma’s consecration, Kaikeyī’s two boons, Rāma’s steadfast exile with Sītā and Lakṣmaṇa, Daśaratha’s passing, and Bharata’s pādukā-rājya at Nandigrāma."
+    },
+    {
+      "id": "aranya",
+      "number": 3,
+      "nameIAST": "Araṇya Kāṇḍa",
+      "nameEnglish": "Aranya Kanda",
+      "nameDevanagari": "अरण्यकाण्डम्",
+      "nameTelugu": "అరణ్యకాండము",
+      "sargaCount": 75,
+      "shlokaCount": 2474,
+      "summary": "The Book of the Forest: Daṇḍakāraṇya hermitages, Agastya’s counsel, Pañcavaṭī, Śūrpaṇakhā, Mārīca’s golden deer illusion, Rāvaṇa’s abduction of Sītā, Jaṭāyu’s valor, and Śabarī’s devotion."
+    },
+    {
+      "id": "kishkindha",
+      "number": 4,
+      "nameIAST": "Kiṣkindhā Kāṇḍa",
+      "nameEnglish": "Kishkindha Kanda",
+      "nameDevanagari": "किष्किन्धाकाण्डम्",
+      "nameTelugu": "కిష్కింధాకాండము",
+      "sargaCount": 67,
+      "shlokaCount": 2488,
+      "summary": "The Book of Kiṣkindhā: Rāma’s alliance with Sugrīva and Hanumān at Ṛṣyamūka, the Vāli episode, the monsoon vigil at Prasravaṇa, and the southern search expedition to Mahendragiri."
+    },
+    {
+      "id": "sundara",
+      "number": 5,
+      "nameIAST": "Sundara Kāṇḍa",
+      "nameEnglish": "Sundara Kanda",
+      "nameDevanagari": "सुन्दरकाण्डम्",
+      "nameTelugu": "సుందరకాండము",
+      "sargaCount": 68,
+      "shlokaCount": 2906,
+      "summary": "The Book of Beauty: Hanumān’s leap across the ocean to Laṅkā, discovery of Sītā in Aśokavāṭikā, the Cūḍāmaṇi token, counsel to Rāvaṇa, and the burning of Laṅkā."
+    },
+    {
+      "id": "yuddha",
+      "number": 6,
+      "nameIAST": "Yuddha Kāṇḍa",
+      "nameEnglish": "Yuddha Kanda",
+      "nameDevanagari": "युद्धकाण्डम्",
+      "nameTelugu": "యుద్ధకాండము",
+      "sargaCount": 131,
+      "shlokaCount": 6436,
+      "summary": "The Book of War: Vibhīṣaṇa-śaraṇāgati, Setu-bandhana across the ocean, the great siege of Laṅkā, Kumbhakarṇa, Indrajit, Rāma-Rāvaṇa combat, Agni-parīkṣā, and Śrī Rāma Paṭṭābhiṣeka."
+    },
+    {
+      "id": "uttara",
+      "number": 7,
+      "nameIAST": "Uttara Kāṇḍa",
+      "nameEnglish": "Uttara Kanda",
+      "nameDevanagari": "उत्तरकाण्डम्",
+      "nameTelugu": "ఉత్తరకాండము",
+      "sargaCount": 111,
+      "shlokaCount": 3519,
+      "summary": "The Final Book: Origins of Rāvaṇa and Hanumān, Rāmarājya governance, Lava and Kuśa reciting the Rāmāyaṇa at Vālmīki’s hermitage, and the final ascent."
+    }
+  ],
+  "sources": [
+    {
+      "id": "venkatreddy",
+      "title": "Venkatreddy Multi-Language Vālmīki Rāmāyaṇa Digital Corpus",
+      "repository": "https://github.com/svenkatreddy/Ramayana_Book",
+      "languages": [
+        "Sanskrit (Devanagari)",
+        "English",
+        "Telugu (తెలుగు)",
+        "Hindi (हिन्दी)"
+      ],
+      "description": "Chapter-by-chapter Sanskrit text paired with Telugu Wikisource / IIT Kanpur / Gita Press Telugu, English, and Hindi editions.",
+      "verseCount": 24403
+    },
+    {
+      "id": "iitk_shloka_dataset",
+      "title": "Valmiki Ramayana Structured Shloka & Pratipadārtha Dataset",
+      "repository": "https://github.com/lakshaykumar-smartdata/Valmiki_Ramayan_Dataset",
+      "languages": [
+        "Sanskrit (Devanagari)",
+        "IAST Transliteration",
+        "Word-by-Word Gloss",
+        "English"
+      ],
+      "description": "Complete 7-Kāṇḍa shloka corpus with standardized IAST transliteration, word-for-word Sanskrit-to-English glosses, and verse explanations.",
+      "verseCount": 23291
+    },
+    {
+      "id": "gitapress",
+      "title": "Gita Press Gorakhpur Vālmīki Rāmāyaṇa Critical Corpus",
+      "repository": "https://github.com/satishsanthanam/gitabookpress_valmiki_ramayan",
+      "languages": [
+        "Sanskrit (Devanagari)",
+        "English Scholarly Prose",
+        "Sarga Summaries"
+      ],
+      "description": "Cleaned Gita Press edition providing sarga-level thematic headings, Sanskrit text, and traditional scholarly English prose.",
+      "verseCount": 23268
+    }
+  ],
+  "builtAt": "2026-12-03T06:58:48.654Z"
+}

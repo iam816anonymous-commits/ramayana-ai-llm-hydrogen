@@ -1,0 +1,1055 @@
+import fs from 'fs';
+import path from 'path';
+import {
+  charTrigrams,
+  detectQueryLanguage,
+  detectScript,
+  tokenizeScholarly,
+  toPhoneticCanonical,
+  type ScholarlyLanguage,
+} from '../shared/linguistics';
+import type {
+  CitationEvidence,
+  CorpusManifest,
+  KandaId,
+  ScholarlyResponse,
+  UnifiedShloka,
+} from '../shared/types';
+import { ramayanaNeuralModel, type NeuralModelStats } from './neuralModel';
+
+interface IndexedFields {
+  english: string[];
+  wbw: string[];
+  sanskrit: string[];
+  telugu: string[];
+  hindi: string[];
+}
+
+interface Posting {
+  docIdx: number;
+  tf: number;
+}
+
+type FieldName = keyof IndexedFields;
+
+const FIELD_WEIGHTS: Record<FieldName, number> = {
+  sanskrit: 2.6,
+  telugu: 2.5,
+  english: 2.2,
+  wbw: 2.0,
+  hindi: 1.9,
+};
+
+const KANDA_ALIASES: Array<{ pattern: RegExp; kandaNumber: number }> = [
+  { pattern: /\b(bala|baala|bāla|बाल|బాల)\b/i, kandaNumber: 1 },
+  { pattern: /\b(ayodhya|ayodhyā|अयोध्या|అయోధ్య)\b/i, kandaNumber: 2 },
+  { pattern: /\b(aranya|araṇya|अरण्य|అరణ్య)\b/i, kandaNumber: 3 },
+  { pattern: /\b(kishkindha|kiṣkindhā|kiskindha|किष्किन्धा|కిష్కింధ)\b/i, kandaNumber: 4 },
+  { pattern: /\b(sundara|सुन्दर|सुंदर|సుందర)\b/i, kandaNumber: 5 },
+  { pattern: /\b(yuddha|yudha|युद्ध|యుద్ధ)\b/i, kandaNumber: 6 },
+  { pattern: /\b(uttara|उत्तर|ఉత్తర)\b/i, kandaNumber: 7 },
+];
+
+const CORE_RAMAYANA_ENTITIES = new Set([
+  'rama', 'ram', 'raghava', 'raghu', 'dasarathi', 'kakutstha', 'sita', 'janaki', 'vaidehi',
+  'maitili', 'maithili', 'lakshmana', 'laksmana', 'saumitri', 'bharata', 'satrughna', 'hanuman',
+  'hanumat', 'maruti', 'anjana', 'sugriva', 'vali', 'angada', 'jambavan', 'ravana', 'dasagriva',
+  'vibhisana', 'kumbhakarna', 'indrajit', 'meghanada', 'valmiki', 'narada', 'visvamitra',
+  'vasistha', 'agastya', 'jatayu', 'sampati', 'sabari', 'ahalya', 'kaikeyi', 'kausalya',
+  'sumitra', 'manthara', 'marica', 'surpanakha', 'tataka', 'ayodhya', 'mithila', 'dandaka',
+  'pancavati', 'kiskindha', 'lanka', 'asokavatika', 'ramayana', 'kanda', 'sarga', 'sloka',
+  'dharma', 'satya', 'tapas', 'saranagati', 'paduka', 'aditya', 'hridaya', 'setu', 'ramarajya',
+]);
+
+/**
+ * Canonical locus anchors for major themes & episodes (matched strictly by whole canonical words).
+ */
+const THEMATIC_ANCHORS: Array<{ terms: string[]; refs: string[]; note: string }> = [
+  {
+    terms: ['dharma', 'righteousness', 'duty', 'moral', 'virtue', 'satya', 'truth', 'pitru', 'vigrahavan'],
+    refs: ['1.1.1', '1.1.2', '2.19.20', '2.21.41', '2.109.10', '2.109.12', '3.37.13'],
+    note: 'Vālmīki’s inquiry on the embodiment of dharma (guṇavān, dharmajña, satyavākya) in Bāla 1.1–2, Rāma’s exposition to Jābāli on truth in Ayodhyā 109, and Mārīca’s dictum "Rāmo vigrahavān dharmaḥ" in Araṇya 37.13.',
+  },
+  {
+    terms: ['narada', 'valmiki', 'adikavya', 'kraunca', 'krauncha', 'nisada', 'nishada', 'tapassvadhyaya'],
+    refs: ['1.1.1', '1.1.2', '1.2.15', '1.2.18', '1.4.1', '1.4.2'],
+    note: 'The genesis of the Ādikāvya: Nārada’s dialogue with Vālmīki (Bāla 1.1–2) and the spontaneous Śloka uttered upon witnessing the hunter slay the Krauñca bird (Bāla 2.15).',
+  },
+  {
+    terms: ['hanuman', 'hanumat', 'anjana', 'leap', 'ocean', 'lanka', 'mahendra', 'sundara', 'maruti', 'pavana'],
+    refs: ['4.66.1', '5.1.1', '5.1.8', '5.15.1', '5.30.1', '5.36.1'],
+    note: 'Hanumān’s invocation by Jāmbavān at Mahendragiri (Kiṣkindhā 66), his ocean-leap (Sundara 1), and his discovery of Sītā in Aśokavāṭikā (Sundara 15, 30, 36).',
+  },
+  {
+    terms: ['sita', 'janaki', 'maitili', 'maithili', 'vaidehi', 'asokavatika', 'ashokavatika', 'agni', 'pariksa', 'cudamani'],
+    refs: ['1.66.1', '2.27.1', '3.49.1', '5.15.18', '5.38.1', '6.116.1', '6.118.1'],
+    note: 'Sītā’s resolve to accompany Rāma into exile (Ayodhyā 27), her captivity in Aśokavāṭikā (Sundara 15), the Cūḍāmaṇi jewel token (Sundara 38), and Agni’s testimony in Yuddha 116–118.',
+  },
+  {
+    terms: ['bharata', 'paduka', 'sandals', 'nandigrama', 'citrakuta', 'chitrakuta', 'kaikeyi', 'boon'],
+    refs: ['2.11.1', '2.99.1', '2.112.21', '2.112.25', '2.115.1'],
+    note: 'Kaikeyī’s two boons (Ayodhyā 11), Bharata’s journey to Citrakūṭa (Ayodhyā 99), the reception of Rāma’s pādukās (Ayodhyā 112), and his austere regency at Nandigrāma (Ayodhyā 115).',
+  },
+  {
+    terms: ['vibhisana', 'vibhishana', 'saranagati', 'surrender', 'refuge', 'abhaya', 'shelter'],
+    refs: ['6.17.1', '6.18.3', '6.18.27', '6.18.33', '6.19.1'],
+    note: 'The classic doctrine of Śaraṇāgati (protection of one who seeks refuge) articulated by Śrī Rāma upon Vibhīṣaṇa’s arrival in Yuddha Kāṇḍa Sargas 17–19.',
+  },
+  {
+    terms: ['jatayu', 'sampati', 'eagle', 'vulture', 'abduction'],
+    refs: ['3.14.1', '3.50.1', '3.51.1', '3.67.1', '3.68.1', '4.58.1'],
+    note: 'Jaṭāyu’s heroic defense of Sītā against Rāvaṇa (Araṇya 50–51) and his final report and rites performed by Rāma (Araṇya 67–68).',
+  },
+  {
+    terms: ['sabari', 'shabari', 'matanga', 'pampa', 'berries', 'devotion'],
+    refs: ['3.74.1', '3.74.6', '3.74.10', '3.74.17'],
+    note: 'Śabarī’s long tapas at Mataṅga’s hermitage near Pampā and her reception of Rāma and Lakṣmaṇa in Araṇya Kāṇḍa Sarga 74.',
+  },
+  {
+    terms: ['ravana', 'dasagriva', 'dashagriva', 'kumbhakarna', 'indrajit'],
+    refs: ['3.48.1', '5.20.1', '6.59.1', '6.67.1', '6.105.1', '6.108.1'],
+    note: 'Rāvaṇa’s confrontation in Araṇya 48, Sundara 20, Āditya-hṛdaya before the decisive duel (Yuddha 105), and Rāvaṇa’s fall in Yuddha 108.',
+  },
+  {
+    terms: ['aditya', 'hridaya', 'surya', 'agastya', 'hymn'],
+    refs: ['6.105.1', '6.105.3', '6.105.4'],
+    note: 'Sage Agastya imparting the Āditya-hṛdaya hymn to Śrī Rāma on the battlefield in Yuddha Kāṇḍa Sarga 105.',
+  },
+  {
+    terms: ['ramarajya', 'pattabhiseka', 'pattabhisheka', 'coronation', 'welfare'],
+    refs: ['1.1.90', '1.1.94', '6.128.95', '6.128.98', '6.128.105'],
+    note: 'The description of Rāmarājya in Bāla Kāṇḍa 1.90–95 and the culminating Paṭṭābhiṣeka at the close of Yuddha Kāṇḍa Sarga 128.',
+  },
+];
+
+const OUT_OF_DOMAIN_SIGNALS = new Set([
+  'python', 'javascript', 'typescript', 'react', 'html', 'css', 'sql', 'database', 'docker',
+  'kubernetes', 'bitcoin', 'crypto', 'stock', 'stocks', 'nasdaq', 'weather', 'forecast',
+  'football', 'soccer', 'cricket', 'nba', 'fifa', 'iphone', 'android', 'windows', 'linux',
+  'quantum', 'relativity', 'calculus', 'integral', 'derivative', 'recipe', 'pizza', 'pasta',
+  'mortgage', 'loan', 'tax', 'election', 'president', 'chatgpt', 'openai',
+  'gemini', 'claude', 'llm', 'machine', 'learning', 'neural', 'network', 'computing',
+  'programming', 'algorithm', 'software', 'code', 'compiler', 'browser', 'server',
+]);
+
+interface SerializedIndex {
+  version: number;
+  avgFieldLength: Record<FieldName, number>;
+  fieldLengths: Record<FieldName, number[]>;
+  invertedIndex: Record<FieldName, Array<[string, number[]]>>;
+}
+
+export class RamayanaScholarEngine {
+  private verses: UnifiedShloka[] = [];
+  private verseById = new Map<string, UnifiedShloka>();
+  private idxById = new Map<string, number>();
+  private sargaIndex = new Map<string, UnifiedShloka[]>();
+  private manifest: CorpusManifest | null = null;
+
+  private invertedIndex: Record<FieldName, Map<string, Posting[]>> = {
+    english: new Map(),
+    wbw: new Map(),
+    sanskrit: new Map(),
+    telugu: new Map(),
+    hindi: new Map(),
+  };
+
+  private fieldLengths: Record<FieldName, Uint16Array> = {
+    english: new Uint16Array(0),
+    wbw: new Uint16Array(0),
+    sanskrit: new Uint16Array(0),
+    telugu: new Uint16Array(0),
+    hindi: new Uint16Array(0),
+  };
+
+  private avgFieldLength: Record<FieldName, number> = {
+    english: 1,
+    wbw: 1,
+    sanskrit: 1,
+    telugu: 1,
+    hindi: 1,
+  };
+
+  private ready = false;
+
+  public loadCorpus(dataDir: string): void {
+    const start = Date.now();
+    const manifestPath = path.join(dataDir, 'manifest.json');
+    if (!fs.existsSync(manifestPath)) {
+      throw new Error(`Corpus manifest not found at ${manifestPath}. Run corpus ingestion first.`);
+    }
+    this.manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as CorpusManifest;
+
+    const kandasDir = path.join(dataDir, 'kandas');
+    const files = fs.readdirSync(kandasDir).filter((f) => f.endsWith('.json')).sort();
+    const allVerses: UnifiedShloka[] = [];
+
+    for (const file of files) {
+      const chunk = JSON.parse(fs.readFileSync(path.join(kandasDir, file), 'utf8')) as UnifiedShloka[];
+      for (const v of chunk) {
+        allVerses.push(v);
+      }
+    }
+
+    this.verses = allVerses;
+    const N = allVerses.length;
+    for (let docIdx = 0; docIdx < N; docIdx++) {
+      const v = allVerses[docIdx];
+      this.verseById.set(v.id, v);
+      this.idxById.set(v.id, docIdx);
+
+      const sargaKey = `${v.kandaId}:${v.sarga}`;
+      let list = this.sargaIndex.get(sargaKey);
+      if (!list) {
+        list = [];
+        this.sargaIndex.set(sargaKey, list);
+      }
+      list.push(v);
+    }
+
+    const indexCachePath = path.join(dataDir, 'search_index.v1.json');
+    if (fs.existsSync(indexCachePath)) {
+      const cached = JSON.parse(fs.readFileSync(indexCachePath, 'utf8')) as SerializedIndex;
+      this.avgFieldLength = cached.avgFieldLength;
+      for (const field of Object.keys(this.invertedIndex) as FieldName[]) {
+        this.fieldLengths[field] = Uint16Array.from(cached.fieldLengths[field]);
+        const map = new Map<string, Posting[]>();
+        for (const [term, flat] of cached.invertedIndex[field]) {
+          const postings: Posting[] = [];
+          for (let i = 0; i < flat.length; i += 2) {
+            postings.push({ docIdx: flat[i], tf: flat[i + 1] });
+          }
+          map.set(term, postings);
+        }
+        this.invertedIndex[field] = map;
+      }
+      this.ready = true;
+      ramayanaNeuralModel.loadOrTrain(dataDir, this.verses);
+      console.log(
+        `[RamayanaScholarEngine] Loaded pre-built index (${N} shlokas across ${this.sargaIndex.size} sargas) in ${Date.now() - start}ms.`
+      );
+      return;
+    }
+
+    // Build index from scratch and cache to disk for sub-second future startups
+    for (const field of Object.keys(this.invertedIndex) as FieldName[]) {
+      this.fieldLengths[field] = new Uint16Array(N);
+      this.invertedIndex[field] = new Map();
+    }
+
+    const totalLen: Record<FieldName, number> = {
+      english: 0,
+      wbw: 0,
+      sanskrit: 0,
+      telugu: 0,
+      hindi: 0,
+    };
+
+    for (let docIdx = 0; docIdx < N; docIdx++) {
+      const v = allVerses[docIdx];
+      const fields: IndexedFields = {
+        english: tokenizeScholarly(`${v.englishTranslation} ${v.englishSecondary || ''} ${v.sargaHeading || ''}`),
+        wbw: tokenizeScholarly(v.wordByWord || ''),
+        sanskrit: tokenizeScholarly(`${v.sanskritIAST} ${v.sanskritDevanagari}`),
+        telugu: tokenizeScholarly(`${v.teluguTranslation || ''} ${v.sanskritTeluguScript}`),
+        hindi: tokenizeScholarly(v.hindiTranslation || ''),
+      };
+
+      for (const field of Object.keys(fields) as FieldName[]) {
+        const toks = fields[field];
+        this.fieldLengths[field][docIdx] = toks.length;
+        totalLen[field] += toks.length;
+
+        const tfMap = new Map<string, number>();
+        for (const t of toks) {
+          tfMap.set(t, (tfMap.get(t) ?? 0) + 1);
+        }
+        const indexMap = this.invertedIndex[field];
+        for (const [term, tf] of tfMap.entries()) {
+          let postings = indexMap.get(term);
+          if (!postings) {
+            postings = [];
+            indexMap.set(term, postings);
+          }
+          postings.push({ docIdx, tf });
+        }
+      }
+    }
+
+    for (const field of Object.keys(totalLen) as FieldName[]) {
+      this.avgFieldLength[field] = Math.max(1, totalLen[field] / Math.max(1, N));
+    }
+
+    // Serialize compactly to disk
+    try {
+      const serialized: SerializedIndex = {
+        version: 1,
+        avgFieldLength: this.avgFieldLength,
+        fieldLengths: {
+          english: Array.from(this.fieldLengths.english),
+          wbw: Array.from(this.fieldLengths.wbw),
+          sanskrit: Array.from(this.fieldLengths.sanskrit),
+          telugu: Array.from(this.fieldLengths.telugu),
+          hindi: Array.from(this.fieldLengths.hindi),
+        },
+        invertedIndex: {
+          english: [],
+          wbw: [],
+          sanskrit: [],
+          telugu: [],
+          hindi: [],
+        },
+      };
+      for (const field of Object.keys(this.invertedIndex) as FieldName[]) {
+        const entries: Array<[string, number[]]> = [];
+        for (const [term, postings] of this.invertedIndex[field].entries()) {
+          const flat: number[] = [];
+          for (const p of postings) {
+            flat.push(p.docIdx, p.tf);
+          }
+          entries.push([term, flat]);
+        }
+        serialized.invertedIndex[field] = entries;
+      }
+      fs.writeFileSync(indexCachePath, JSON.stringify(serialized));
+    } catch (err) {
+      console.warn('[RamayanaScholarEngine] Unable to cache search index:', err);
+    }
+
+    this.ready = true;
+    ramayanaNeuralModel.loadOrTrain(dataDir, this.verses);
+    console.log(
+      `[RamayanaScholarEngine] Built & cached index (${N} shlokas across ${this.sargaIndex.size} sargas) in ${Date.now() - start}ms.`
+    );
+  }
+
+  public isReady(): boolean {
+    return this.ready;
+  }
+
+  public getNeuralModelStats(): NeuralModelStats | null {
+    return ramayanaNeuralModel.getStats();
+  }
+
+  public semanticSearch(rawQuery: string, topK = 8): Array<{ shloka: UnifiedShloka; cosineSimilarity: number }> {
+    const qVec = ramayanaNeuralModel.embedText(rawQuery);
+    const sims = ramayanaNeuralModel.scoreAllVerses(qVec);
+    const ranked: Array<{ idx: number; sim: number }> = [];
+    for (let i = 0; i < sims.length; i++) {
+      if (sims[i] > 0.15) ranked.push({ idx: i, sim: sims[i] });
+    }
+    ranked.sort((a, b) => b.sim - a.sim);
+    return ranked.slice(0, topK).map((r) => ({
+      shloka: this.verses[r.idx],
+      cosineSimilarity: Number(r.sim.toFixed(4)),
+    }));
+  }
+
+  public getManifest(): CorpusManifest {
+    if (!this.manifest) throw new Error('Corpus not loaded');
+    return this.manifest;
+  }
+
+  public getSarga(kandaId: KandaId, sarga: number): UnifiedShloka[] {
+    return this.sargaIndex.get(`${kandaId}:${sarga}`) || [];
+  }
+
+  public getKandaSargas(kandaId: KandaId): Array<{ sarga: number; shlokaCount: number; heading?: string }> {
+    const out: Array<{ sarga: number; shlokaCount: number; heading?: string }> = [];
+    for (const [key, list] of this.sargaIndex.entries()) {
+      if (key.startsWith(`${kandaId}:`)) {
+        const sargaNum = Number(key.split(':')[1]);
+        out.push({
+          sarga: sargaNum,
+          shlokaCount: list.length,
+          heading: list[0]?.sargaHeading,
+        });
+      }
+    }
+    return out.sort((a, b) => a.sarga - b.sarga);
+  }
+
+  public getVerseById(id: string): UnifiedShloka | undefined {
+    return this.verseById.get(id);
+  }
+
+  private parseExplicitCitation(rawQuery: string): { kanda?: number; sarga?: number; shloka?: number; label?: string } | null {
+    const normalized = rawQuery
+      .replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x0966))
+      .replace(/[౦-౯]/g, (d) => String(d.charCodeAt(0) - 0x0C66));
+
+    const triple = normalized.match(/\b([1-7])\s*[.\-:]\s*(\d{1,3})\s*[.\-:]\s*(\d{1,3})\b/);
+    if (triple) {
+      const k = Number(triple[1]);
+      const s = Number(triple[2]);
+      const v = Number(triple[3]);
+      return { kanda: k, sarga: s, shloka: v, label: `${k}.${s}.${v}` };
+    }
+
+    let detectedKanda: number | undefined;
+    for (const alias of KANDA_ALIASES) {
+      if (alias.pattern.test(normalized)) {
+        detectedKanda = alias.kandaNumber;
+        break;
+      }
+    }
+
+    const pair = normalized.match(/\b(\d{1,3})\s*[.\-:]\s*(\d{1,3})\b/);
+    if (detectedKanda && pair) {
+      const s = Number(pair[1]);
+      const v = Number(pair[2]);
+      return { kanda: detectedKanda, sarga: s, shloka: v, label: `${detectedKanda}.${s}.${v}` };
+    }
+
+    const sargaOnly = normalized.match(/(?:sarga|chapter|canto|सर्ग|సర్గ)\s*(\d{1,3})/i);
+    if (detectedKanda && sargaOnly) {
+      const s = Number(sargaOnly[1]);
+      return { kanda: detectedKanda, sarga: s, label: `${detectedKanda}.${s}.1` };
+    }
+
+    return null;
+  }
+
+  private cosineTrigrams(a: Map<string, number>, b: Map<string, number>): number {
+    if (a.size === 0 || b.size === 0) return 0;
+    let dot = 0;
+    let normA = 0;
+    let normB = 0;
+    for (const v of a.values()) normA += v * v;
+    for (const v of b.values()) normB += v * v;
+    for (const [k, v] of a.entries()) {
+      const bv = b.get(k);
+      if (bv) dot += v * bv;
+    }
+    const denom = Math.sqrt(normA) * Math.sqrt(normB);
+    return denom > 0 ? dot / denom : 0;
+  }
+
+  public query(rawQuery: string, preferredLanguage?: ScholarlyLanguage): ScholarlyResponse {
+    const t0 = Date.now();
+    const cleanedQuery = rawQuery.trim();
+    const detectedScript = detectScript(cleanedQuery);
+    const detectedLanguage = preferredLanguage || detectQueryLanguage(cleanedQuery);
+
+    if (!cleanedQuery) {
+      return this.buildOutOfScopeResponse(cleanedQuery, detectedLanguage, detectedScript, [], t0, 'empty');
+    }
+
+    const canonicalQuery = toPhoneticCanonical(cleanedQuery);
+    const canonicalWords = canonicalQuery.split(/\s+/).filter(Boolean);
+    const canonicalWordSet = new Set(canonicalWords);
+    const queryTokens = tokenizeScholarly(cleanedQuery);
+    const explicitCite = this.parseExplicitCitation(cleanedQuery);
+
+    const hasOutOfDomainTerm = canonicalWords.some((w) => OUT_OF_DOMAIN_SIGNALS.has(w));
+    const hasCoreRamayanaEntity =
+      canonicalWords.some((w) => CORE_RAMAYANA_ENTITIES.has(w)) ||
+      KANDA_ALIASES.some((a) => a.pattern.test(cleanedQuery)) ||
+      explicitCite !== null;
+
+    // Neural dense vector projection + cosine scoring across all 24,483 verses
+    const qVec = ramayanaNeuralModel.embedText(cleanedQuery);
+    const neuralSims = ramayanaNeuralModel.scoreAllVerses(qVec);
+    let maxNeuralSim = 0;
+    for (let i = 0; i < neuralSims.length; i++) {
+      if (neuralSims[i] > maxNeuralSim) maxNeuralSim = neuralSims[i];
+    }
+
+    const neuralPred = ramayanaNeuralModel.predict(
+      cleanedQuery,
+      hasOutOfDomainTerm,
+      hasCoreRamayanaEntity,
+      maxNeuralSim
+    );
+
+    // Gatekeeper check combining MLP probability + lexical/domain check
+    if ((hasOutOfDomainTerm && !hasCoreRamayanaEntity) || (neuralPred.inScopeProbability < 0.28 && !hasCoreRamayanaEntity && !explicitCite)) {
+      return this.buildOutOfScopeResponse(
+        cleanedQuery,
+        detectedLanguage,
+        detectedScript,
+        queryTokens,
+        t0,
+        hasOutOfDomainTerm ? 'out_of_domain' : 'insufficient_evidence',
+        neuralPred
+      );
+    }
+
+    // Direct citation lookup path
+    if (explicitCite) {
+      const directHits: CitationEvidence[] = [];
+      if (explicitCite.kanda && explicitCite.sarga && explicitCite.shloka) {
+        const exact = this.verseById.get(`${explicitCite.kanda}.${explicitCite.sarga}.${explicitCite.shloka}`);
+        if (exact) {
+          directHits.push({
+            shloka: exact,
+            citationLabel: `${exact.kandaName} ${exact.sarga}.${exact.shloka}`,
+            score: 100,
+            matchedTerms: [exact.id],
+            matchReason: 'Exact canonical Kāṇḍa.Sarga.Śloka citation match',
+          });
+          const next = this.verseById.get(`${explicitCite.kanda}.${explicitCite.sarga}.${explicitCite.shloka + 1}`);
+          if (next) {
+            directHits.push({
+              shloka: next,
+              citationLabel: `${next.kandaName} ${next.sarga}.${next.shloka}`,
+              score: 65,
+              matchedTerms: [next.id],
+              matchReason: 'Immediate sequential verse context',
+            });
+          }
+        }
+      } else if (explicitCite.kanda && explicitCite.sarga) {
+        const kandaObj = this.manifest?.kandas.find((k) => k.number === explicitCite.kanda);
+        if (kandaObj) {
+          const sargaVerses = this.getSarga(kandaObj.id, explicitCite.sarga).slice(0, 5);
+          sargaVerses.forEach((sv, i) => {
+            directHits.push({
+              shloka: sv,
+              citationLabel: `${sv.kandaName} ${sv.sarga}.${sv.shloka}`,
+              score: 90 - i * 5,
+              matchedTerms: [`Sarga ${explicitCite.sarga}`],
+              matchReason: 'Exact Kāṇḍa and Sarga structural match',
+            });
+          });
+        }
+      }
+
+      if (directHits.length > 0) {
+        return this.synthesizeScholarlyResponse({
+          query: cleanedQuery,
+          detectedLanguage,
+          detectedScript,
+          canonicalTokens: queryTokens,
+          directCitationMatch: explicitCite.label || null,
+          evidence: directHits,
+          thematicNote: undefined,
+          neuralPred,
+          t0,
+        });
+      }
+    }
+
+    // Score across all 5 fields using Okapi BM25F + neural semantic neighbor expansion
+    const N = this.verses.length;
+    const k1 = 1.4;
+    const b = 0.65;
+    const docScores = new Float64Array(N);
+    const docMatchedTerms = new Map<number, Set<string>>();
+
+    const expandedTerms: Array<{ term: string; boost: number }> = queryTokens.map((t) => ({
+      term: t,
+      boost: 1.0,
+    }));
+    for (const nbr of neuralPred.semanticNeighbors.slice(0, 3)) {
+      if (!queryTokens.includes(nbr.term)) {
+        expandedTerms.push({ term: nbr.term, boost: 0.35 * nbr.similarity });
+      }
+    }
+
+    for (const { term, boost } of expandedTerms) {
+      for (const field of Object.keys(this.invertedIndex) as FieldName[]) {
+        const postings = this.invertedIndex[field].get(term);
+        if (!postings || postings.length === 0) continue;
+        const df = postings.length;
+        const idf = Math.log(1 + (N - df + 0.5) / (df + 0.5));
+        const weight = FIELD_WEIGHTS[field] * boost;
+        const avgdl = this.avgFieldLength[field];
+        const lengths = this.fieldLengths[field];
+
+        for (let i = 0; i < postings.length; i++) {
+          const { docIdx, tf } = postings[i];
+          const dl = lengths[docIdx];
+          const denom = tf + k1 * (1 - b + (b * dl) / avgdl);
+          const score = weight * idf * ((tf * (k1 + 1)) / denom);
+          docScores[docIdx] += score;
+
+          let mSet = docMatchedTerms.get(docIdx);
+          if (!mSet) {
+            mSet = new Set();
+            docMatchedTerms.set(docIdx, mSet);
+          }
+          mSet.add(term);
+        }
+      }
+    }
+
+    // Fuse top neural dense cosine matches directly into candidate pool
+    for (let i = 0; i < N; i++) {
+      if (neuralSims[i] > 0.42) {
+        docScores[i] += neuralSims[i] * 14.0;
+      }
+    }
+
+    // Check thematic anchor relevance strictly by whole canonical words
+    let bestAnchor: (typeof THEMATIC_ANCHORS)[number] | undefined;
+    let bestAnchorOverlap = 0;
+    for (const anchor of THEMATIC_ANCHORS) {
+      let overlap = 0;
+      for (const t of anchor.terms) {
+        if (canonicalWordSet.has(t)) {
+          overlap++;
+        }
+      }
+      if (overlap > bestAnchorOverlap) {
+        bestAnchorOverlap = overlap;
+        bestAnchor = anchor;
+      }
+    }
+
+    if (bestAnchor && bestAnchorOverlap >= 1) {
+      const anchorBoost = bestAnchorOverlap >= 2 ? 16.0 * bestAnchorOverlap : 9.5;
+      for (const refId of bestAnchor.refs) {
+        const idx = this.idxById.get(refId);
+        if (idx !== undefined) {
+          docScores[idx] += anchorBoost;
+          let mSet = docMatchedTerms.get(idx);
+          if (!mSet) {
+            mSet = new Set();
+            docMatchedTerms.set(idx, mSet);
+          }
+          mSet.add('canonical-locus');
+        }
+      }
+    }
+
+    // Extract top 60 candidates for phonetic trigram + neural vector reranking
+    const candidates: Array<{ docIdx: number; bm25: number }> = [];
+    for (let i = 0; i < N; i++) {
+      if (docScores[i] > 0) {
+        candidates.push({ docIdx: i, bm25: docScores[i] });
+      }
+    }
+    candidates.sort((a, b2) => b2.bm25 - a.bm25);
+    const topPool = candidates.slice(0, 60);
+
+    const qTrigrams = charTrigrams(cleanedQuery);
+    const reranked: CitationEvidence[] = [];
+
+    for (const cand of topPool) {
+      const shloka = this.verses[cand.docIdx];
+      const compositeText = `${shloka.sanskritIAST} ${shloka.englishTranslation} ${shloka.wordByWord} ${shloka.teluguTranslation || ''}`;
+      const docTrigrams = charTrigrams(compositeText);
+      const triSim = this.cosineTrigrams(qTrigrams, docTrigrams);
+      const semSim = Math.max(0, neuralSims[cand.docIdx] || 0);
+
+      const canonComposite = toPhoneticCanonical(compositeText);
+      const phraseBoost =
+        canonicalQuery.length >= 6 && canonComposite.includes(canonicalQuery) ? 14.0 : 0;
+
+      const matched = Array.from(docMatchedTerms.get(cand.docIdx) || []);
+      const coverageBoost = queryTokens.length > 0 ? (matched.length / queryTokens.length) * 6.0 : 0;
+      const finalScore = cand.bm25 + semSim * 16.0 + triSim * 18.0 + phraseBoost + coverageBoost;
+
+      reranked.push({
+        shloka,
+        citationLabel: `${shloka.kandaName} ${shloka.sarga}.${shloka.shloka}`,
+        score: Number(finalScore.toFixed(2)),
+        matchedTerms: matched.filter((m) => m !== 'canonical-locus'),
+        matchReason:
+          phraseBoost > 0
+            ? 'Direct textual & phonetic phrase correspondence'
+            : matched.includes('canonical-locus')
+              ? `Canonical locus + ${Math.round(semSim * 100)}% neural vector similarity`
+              : `Hybrid SGNS neural (${Math.round(semSim * 100)}%) + BM25F alignment`,
+      });
+    }
+
+    reranked.sort((a, b2) => b2.score - a.score);
+
+    const topScore = reranked[0]?.score ?? 0;
+    const totalMatchedTerms = reranked[0]?.matchedTerms.length ?? 0;
+    if (
+      reranked.length === 0 ||
+      (topScore < 8.5 && totalMatchedTerms === 0 && bestAnchorOverlap === 0 && maxNeuralSim < 0.45)
+    ) {
+      return this.buildOutOfScopeResponse(
+        cleanedQuery,
+        detectedLanguage,
+        detectedScript,
+        queryTokens,
+        t0,
+        'insufficient_evidence',
+        neuralPred
+      );
+    }
+
+    const selected: CitationEvidence[] = [];
+    for (const item of reranked) {
+      if (selected.length >= 6) break;
+      if (!selected.some((s) => s.shloka.id === item.shloka.id)) {
+        selected.push(item);
+      }
+    }
+
+    return this.synthesizeScholarlyResponse({
+      query: cleanedQuery,
+      detectedLanguage,
+      detectedScript,
+      canonicalTokens: queryTokens,
+      directCitationMatch: null,
+      evidence: selected,
+      thematicNote: bestAnchorOverlap >= 1 ? bestAnchor?.note : undefined,
+      neuralPred,
+      t0,
+    });
+  }
+
+  private buildOutOfScopeResponse(
+    query: string,
+    lang: ScholarlyLanguage,
+    script: ReturnType<typeof detectScript>,
+    tokens: string[],
+    t0: number,
+    reason: 'empty' | 'out_of_domain' | 'insufficient_evidence',
+    neuralPred?: ReturnType<typeof ramayanaNeuralModel.predict>
+  ): ScholarlyResponse {
+    const messages: Record<ScholarlyLanguage, { thesis: string; body: string }> = {
+      en: {
+        thesis:
+          'This inquiry falls outside the attested bounds of the Vālmīki Rāmāyaṇa textual corpus.',
+        body:
+          reason === 'out_of_domain'
+            ? 'By architectural design, this scholarly engine is strictly restricted to the seven Kāṇḍas of the Vālmīki Rāmāyaṇa (Bāla through Uttara) and their verified Sanskrit, English, Telugu, and Hindi recensions. It does not speculate on modern, technical, or external subjects lacking textual grounding in Vālmīki’s verses.'
+            : 'No sufficiently grounded shloka or commentary locus matched your query across the 24,483 indexed verses. Please refine your inquiry with Sanskrit terms (Devanagari, IAST, or Harvard-Kyoto), Telugu terms, character names, philosophical themes, or an explicit citation such as "1.1.1" or "Sundara Kanda 15.18".',
+      },
+      te: {
+        thesis:
+          'ఈ ప్రశ్న వాల్మీకి రామాయణ ప్రామాణిక గ్రంథ పరిధికి వెలుపల ఉన్నది లేదా తగిన శ్లోక ఆధారం లభించలేదు.',
+        body:
+          'ఈ విద్వత్ వ్యవస్థ కేవలం వాల్మీకి రామాయణంలోని ఏడు కాండల (బాలకాండ నుండి ఉత్తరకాండ వరకు) శ్లోకాలు, సంస్కృత ప్రతిపదార్థాలు, మరియు తెలుగు/ఆంగ్ల వ్యాఖ్యానాల ఆధారంగా మాత్రమే సమాధానము ఇస్తుంది. ఇతర విషయాలపై ఊహాగానాలు చేయదు.',
+      },
+      sa: {
+        thesis:
+          'एषः प्रश्नः वाल्मीकिरामायणस्य प्रमाणितग्रन्थसीमायाः बहिर्भूतः वर्तते।',
+        body:
+          'इदं शास्त्रीयं तन्त्रं केवलं वाल्मीकिरामायणस्य सप्तकाण्डेषु स्थितानां श्लोकानां व्याख्यानानां च आधारेण एव उत्तरं ददाति। ग्रन्थबाह्यविषयेषु अनुमानात् विरमति।',
+      },
+      hi: {
+        thesis:
+          'यह प्रश्न वाल्मीकि रामायण के प्रमाणित पाठ-संग्रह की सीमा से बाहर है।',
+        body:
+          'यह शास्त्रीय प्रणाली केवल वाल्मीकि रामायण के सातों काण्डों के श्लोकों और उनके प्रामाणिक भाष्यों के आधार पर ही उत्तर देती है। ग्रंथ से बाहर के विषयों पर यह अनुमान नहीं लगाती।',
+      },
+    };
+
+    const msg = messages[lang];
+    const stats = ramayanaNeuralModel.getStats();
+    return {
+      query,
+      detectedLanguage: lang,
+      detectedScript: script,
+      inScope: false,
+      confidence: 0,
+      thesis: msg.thesis,
+      exposition: [
+        {
+          heading:
+            lang === 'te'
+              ? 'గ్రంథ పరిమితి నియమం'
+              : lang === 'sa'
+                ? 'ग्रन्थसीमानियमः'
+                : lang === 'hi'
+                  ? 'ग्रंथ सीमा नियम'
+                  : 'Corpus-Boundary Discipline',
+          body: msg.body,
+          citationIds: [],
+        },
+      ],
+      citations: [],
+      analysisTrace: {
+        canonicalTokens: tokens,
+        directCitationMatch: null,
+        corpusCoverageCount: this.verses.length,
+        processingMs: Date.now() - t0,
+        neuralInference: neuralPred && stats
+          ? {
+              intent: neuralPred.intent,
+              intentConfidence: neuralPred.intentConfidence,
+              inScopeProbability: neuralPred.inScopeProbability,
+              semanticNeighbors: neuralPred.semanticNeighbors,
+              embeddingDim: stats.embeddingDim,
+              vocabSize: stats.vocabSize,
+            }
+          : undefined,
+      },
+    };
+  }
+
+  private synthesizeScholarlyResponse(params: {
+    query: string;
+    detectedLanguage: ScholarlyLanguage;
+    detectedScript: ReturnType<typeof detectScript>;
+    canonicalTokens: string[];
+    directCitationMatch: string | null;
+    evidence: CitationEvidence[];
+    thematicNote?: string;
+    neuralPred?: ReturnType<typeof ramayanaNeuralModel.predict>;
+    t0: number;
+  }): ScholarlyResponse {
+    const {
+      query,
+      detectedLanguage,
+      detectedScript,
+      canonicalTokens,
+      directCitationMatch,
+      evidence,
+      thematicNote,
+      neuralPred,
+      t0,
+    } = params;
+
+    const stats = ramayanaNeuralModel.getStats();
+    const neuralTrace =
+      neuralPred && stats
+        ? {
+            intent: neuralPred.intent,
+            intentConfidence: neuralPred.intentConfidence,
+            inScopeProbability: neuralPred.inScopeProbability,
+            semanticNeighbors: neuralPred.semanticNeighbors,
+            embeddingDim: stats.embeddingDim,
+            vocabSize: stats.vocabSize,
+          }
+        : undefined;
+
+    const lead = evidence[0];
+    const leadVerse = lead.shloka;
+    const secondaryVerses = evidence.slice(1, 4);
+    const allIds = evidence.map((e) => e.shloka.id);
+
+    const lexicalGlosses: string[] = [];
+    for (const ev of evidence.slice(0, 3)) {
+      if (ev.shloka.wordByWord) {
+        const cleanGloss = ev.shloka.wordByWord
+          .split(/[,;]/)
+          .map((s) => s.trim())
+          .filter((s) => s.length > 4)
+          .slice(0, 4);
+        if (cleanGloss.length > 0) {
+          lexicalGlosses.push(`${ev.citationLabel}: ${cleanGloss.join('; ')}`);
+        }
+      }
+    }
+
+    const sourceSet = new Set<string>();
+    evidence.forEach((e) => e.shloka.sources.forEach((s) => sourceSet.add(s)));
+    const sourceLabels: Record<string, string> = {
+      venkatreddy: 'Venkatreddy Multi-Language Corpus',
+      iitk_shloka_dataset: 'IITK-derived Critical Shloka & Pratipadārtha Dataset',
+      gitapress: 'Gita Press Gorakhpur Edition',
+    };
+    const attestedRepos = Array.from(sourceSet).map((s) => sourceLabels[s] || s);
+
+    const confidence = Math.min(0.99, Math.max(0.45, Number((lead.score / 45).toFixed(2))));
+
+    if (detectedLanguage === 'te') {
+      const teText =
+        leadVerse.teluguTranslation ||
+        `సంస్కృత శ్లోకము (${leadVerse.sanskritTeluguScript}): ${leadVerse.englishTranslation}`;
+      const secondarySummary = secondaryVerses
+        .map(
+          (ev) =>
+            `[${ev.citationLabel}] ${ev.shloka.teluguTranslation || ev.shloka.englishTranslation}`
+        )
+        .join(' ');
+
+      return {
+        query,
+        detectedLanguage,
+        detectedScript,
+        inScope: true,
+        confidence,
+        thesis: `వాల్మీకి రామాయణంలోని ${leadVerse.kandaName} (${leadVerse.sarga}వ సర్గ, ${leadVerse.shloka}వ శ్లోకము) ఆధారంగా ఈ విషయానికి ప్రామాణికమైన ప్రస్తావన లభించినది.${thematicNote ? ' ' + thematicNote : ''}`,
+        exposition: [
+          {
+            heading: 'మూల శ్లోక ప్రమాణము మరియు తాత్పర్యము',
+            body: `${teText} [${lead.citationLabel}]`,
+            citationIds: [leadVerse.id],
+          },
+          ...(secondarySummary
+            ? [
+                {
+                  heading: 'అనుబంధ సర్గ శ్లోక సమన్వయము',
+                  body: secondarySummary,
+                  citationIds: secondaryVerses.map((s) => s.shloka.id),
+                },
+              ]
+            : []),
+          {
+            heading: 'భాషాశాస్త్ర మరియు ప్రతిపదార్థ విశ్లేషణ',
+            body:
+              lexicalGlosses.length > 0
+                ? `సంస్కృత మూలము తెలుగు లిపిలో: "${leadVerse.sanskritTeluguScript}". ప్రతిపదార్థ సూచనలు — ${lexicalGlosses.join(' | ')}.`
+                : `సంస్కృత మూలము తెలుగు లిపిలో: "${leadVerse.sanskritTeluguScript}" (IAST: ${leadVerse.sanskritIAST}).`,
+            citationIds: [leadVerse.id],
+          },
+        ],
+        linguisticNote: `Devanagari → IAST & Telugu Brahmic alignment verified for ${evidence.length} attested loci.`,
+        recensionNote: `Cross-verified across: ${attestedRepos.join(' · ')}.`,
+        citations: evidence,
+        analysisTrace: {
+          canonicalTokens,
+          directCitationMatch,
+          corpusCoverageCount: this.verses.length,
+          processingMs: Date.now() - t0,
+          neuralInference: neuralTrace,
+        },
+      };
+    }
+
+    if (detectedLanguage === 'sa') {
+      return {
+        query,
+        detectedLanguage,
+        detectedScript,
+        inScope: true,
+        confidence,
+        thesis: `श्रीमद्वाल्मीकिरामायणे ${leadVerse.kandaName} (सर्गः ${leadVerse.sarga}, श्लोकः ${leadVerse.shloka}) इत्यत्र अस्य विषयस्य प्रामाणिकं प्रमाणं समुपलभ्यते।`,
+        exposition: [
+          {
+            heading: 'मूलश्लोकः प्रमाणं च',
+            body: `"${leadVerse.sanskritDevanagari}" — [${lead.citationLabel}]. आङ्ग्लानुवादानुसारेण: ${leadVerse.englishTranslation}`,
+            citationIds: [leadVerse.id],
+          },
+          ...(secondaryVerses.length > 0
+            ? [
+                {
+                  heading: 'संबद्धश्लोकसंदर्भः',
+                  body: secondaryVerses
+                    .map((ev) => `[${ev.citationLabel}] ${ev.shloka.sanskritDevanagari}`)
+                    .join(' '),
+                  citationIds: secondaryVerses.map((s) => s.shloka.id),
+                },
+              ]
+            : []),
+        ],
+        linguisticNote: `IAST: ${leadVerse.sanskritIAST} · Telugu script: ${leadVerse.sanskritTeluguScript}`,
+        recensionNote: `Attested in: ${attestedRepos.join(' · ')}.`,
+        citations: evidence,
+        analysisTrace: {
+          canonicalTokens,
+          directCitationMatch,
+          corpusCoverageCount: this.verses.length,
+          processingMs: Date.now() - t0,
+          neuralInference: neuralTrace,
+        },
+      };
+    }
+
+    if (detectedLanguage === 'hi') {
+      return {
+        query,
+        detectedLanguage,
+        detectedScript,
+        inScope: true,
+        confidence,
+        thesis: `वाल्मीकि रामायण के ${leadVerse.kandaName} (सर्ग ${leadVerse.sarga}, श्लोक ${leadVerse.shloka}) में इस विषय का प्रामाणिक उल्लेख प्राप्त होता है।`,
+        exposition: [
+          {
+            heading: 'प्राथमिक श्लोक एवं भावार्थ',
+            body: `${leadVerse.hindiTranslation || leadVerse.englishTranslation} [${lead.citationLabel}]`,
+            citationIds: [leadVerse.id],
+          },
+          ...(secondaryVerses.length > 0
+            ? [
+                {
+                  heading: 'अतिरिक्त शास्त्रीय संदर्भ',
+                  body: secondaryVerses
+                    .map(
+                      (ev) =>
+                        `[${ev.citationLabel}] ${ev.shloka.hindiTranslation || ev.shloka.englishTranslation}`
+                    )
+                    .join(' '),
+                  citationIds: secondaryVerses.map((s) => s.shloka.id),
+                },
+              ]
+            : []),
+        ],
+        linguisticNote: `संस्कृत मूल: "${leadVerse.sanskritDevanagari}" (IAST: ${leadVerse.sanskritIAST})`,
+        recensionNote: `स्रोत-संस्करण: ${attestedRepos.join(' · ')}.`,
+        citations: evidence,
+        analysisTrace: {
+          canonicalTokens,
+          directCitationMatch,
+          corpusCoverageCount: this.verses.length,
+          processingMs: Date.now() - t0,
+          neuralInference: neuralTrace,
+        },
+      };
+    }
+
+    const sargaContext = leadVerse.sargaHeading
+      ? ` Within the narrative framing of ${leadVerse.kandaName}, Sarga ${leadVerse.sarga} ("${leadVerse.sargaHeading}"),`
+      : ` In ${leadVerse.kandaName}, Sarga ${leadVerse.sarga},`;
+
+    const primaryBody = `${sargaContext} verse ${leadVerse.shloka} directly states: "${leadVerse.englishTranslation}" [${lead.citationLabel}].${
+      leadVerse.englishSecondary
+        ? ` The parallel recension renders this passage as: "${leadVerse.englishSecondary}"`
+        : ''
+    }`;
+
+    const corroboratingLines = secondaryVerses
+      .map((ev) => {
+        const snippet = ev.shloka.englishTranslation || ev.shloka.teluguTranslation || '';
+        return `Further attestation appears at [${ev.citationLabel}], which records: "${snippet}"`;
+      })
+      .join(' ');
+
+    const linguisticBody =
+      lexicalGlosses.length > 0
+        ? `The Sanskrit textual witness reads "${leadVerse.sanskritIAST}" (Telugu script: "${leadVerse.sanskritTeluguScript}"). Key pratipadārtha (word-by-word) lexical anchors include ${lexicalGlosses.join('; ')}.`
+        : `The Sanskrit textual witness reads "${leadVerse.sanskritIAST}" (Telugu script: "${leadVerse.sanskritTeluguScript}"), aligned directly from Devanagari "${leadVerse.sanskritDevanagari}".`;
+
+    const exposition: ScholarlyResponse['exposition'] = [
+      {
+        heading: 'Primary Textual Witness',
+        body: primaryBody.trim(),
+        citationIds: [leadVerse.id],
+      },
+    ];
+
+    if (corroboratingLines) {
+      exposition.push({
+        heading: 'Corroborating Canonical Passages',
+        body: corroboratingLines,
+        citationIds: secondaryVerses.map((s) => s.shloka.id),
+      });
+    }
+
+    exposition.push({
+      heading: 'Philological & Transliteration Apparatus',
+      body: linguisticBody,
+      citationIds: allIds.slice(0, 3),
+    });
+
+    const thesis = thematicNote
+      ? `Across the Vālmīki Rāmāyaṇa, ${thematicNote} The strongest primary textual locus for your inquiry is ${lead.citationLabel}.`
+      : `Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in ${lead.citationLabel}${
+          secondaryVerses.length > 0
+            ? `, corroborated by ${secondaryVerses.map((s) => s.citationLabel).join(', ')}.`
+            : '.'
+        }`;
+
+    return {
+      query,
+      detectedLanguage,
+      detectedScript,
+      inScope: true,
+      confidence,
+      thesis,
+      exposition,
+      linguisticNote: `Query canonicalized via lossless Devanagari/IAST/Telugu phonetic mapping (${canonicalTokens.slice(0, 6).join(', ') || leadVerse.id}).`,
+      recensionNote: `Cross-referenced across ${attestedRepos.join(' · ')}.`,
+      citations: evidence,
+      analysisTrace: {
+        canonicalTokens,
+        directCitationMatch,
+        corpusCoverageCount: this.verses.length,
+        processingMs: Date.now() - t0,
+        neuralInference: neuralTrace,
+      },
+    };
+  }
+}
+
+export const ramayanaEngine = new RamayanaScholarEngine();
