@@ -111,6 +111,15 @@ export interface ScholarlyResponse {
 }
 
 export type ConversationRole = 'user' | 'assistant';
+export type ConversationMessageKind = 'scholarly' | 'clarification';
+
+export interface ClarificationPromptData {
+  originalQuery: string;
+  clarificationQuestion: string;
+  candidateReferents: string[];
+  candidateDisplayNames: string[];
+  referentCategory?: string;
+}
 
 export interface ConversationMessage {
   id: string;
@@ -118,7 +127,9 @@ export interface ConversationMessage {
   role: ConversationRole;
   content: string;
   timestamp: string;
+  kind?: ConversationMessageKind;
   scholarlyResponse?: ScholarlyResponse;
+  clarification?: ClarificationPromptData;
 }
 
 export interface ConversationRecord {
@@ -138,15 +149,23 @@ export interface ConversationSummary {
   messageCount: number;
 }
 
+export interface ConversationTurnContextApplied {
+  usedPriorContext: boolean;
+  effectiveQuery: string;
+  resolvedEntities: string[];
+  ambiguous?: boolean;
+  candidateReferents?: string[];
+  referentCategory?: string;
+  clarificationNote?: string;
+}
+
 export interface ConversationTurnResponse {
+  needsClarification: boolean;
+  clarification?: ClarificationPromptData;
   conversation: ConversationRecord;
   userMessage: ConversationMessage;
   assistantMessage: ConversationMessage;
-  scholarlyResponse: ScholarlyResponse;
-  contextApplied: {
-    usedPriorContext: boolean;
-    effectiveQuery: string;
-    resolvedEntities: string[];
-  };
+  scholarlyResponse: ScholarlyResponse | null;
+  contextApplied: ConversationTurnContextApplied;
 }
 

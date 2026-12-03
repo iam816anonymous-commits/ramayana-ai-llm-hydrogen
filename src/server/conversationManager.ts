@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { toPhoneticCanonical, tokenizeScholarly } from '../shared/linguistics';
 import type {
+  ClarificationPromptData,
   ConversationMessage,
   ConversationRecord,
   ConversationSummary,
@@ -571,6 +572,12 @@ export class ConversationManager {
   private readonly conversationsDir: string;
   private readonly defaultMaxMessages: number;
   private readonly contextWindowMessages: number;
+  /**
+   * In-memory FIFO promise chains keyed by conversation ID.
+   * NOTE: Protects read-modify-write sequences within a single server process only;
+   * multi-process concurrency would require OS file locks or an external database.
+   */
+  private readonly writeQueues = new Map<string, Promise<unknown>>();
 
   constructor(options: ConversationManagerOptions) {
     this.conversationsDir = path.resolve(options.storageDir);
@@ -585,6 +592,37 @@ export class ConversationManager {
     return typeof id === 'string' && CONVERSATION_ID_REGEX.test(id);
   }
 
+  /**
+   * Executes operations targeting the same conversation ID sequentially while
+   * allowing operations on different conversation IDs to proceed independently.
+   * A failed operation never blocks subsequent queued operations.
+   */
+  public async runSerialized<T>(
+    conversationId: string,
+    operation: () => Promise<T> | T
+  ): Promise<T> {
+    const key = this.isValidId(conversationId) ? conversationId : '__invalid__';
+    const previous = this.writeQueues.get(key) ?? Promise.resolve();
+
+    const runPromise = previous
+      .catch(() => undefined)
+      .then(() => operation());
+
+    const tail = runPromise.then(
+      () => undefined,
+      () => undefined
+    );
+    this.writeQueues.set(key, tail);
+
+    tail.then(() => {
+      if (this.writeQueues.get(key) === tail) {
+        this.writeQueues.delete(key);
+      }
+    });
+
+    return runPromise;
+  }
+
   private getFilePath(id: string): string {
     if (!this.isValidId(id)) {
       throw new Error('Invalid conversation ID format');
@@ -595,8 +633,19 @@ export class ConversationManager {
   private writeAtomic(record: ConversationRecord): void {
     const filePath = this.getFilePath(record.id);
     const tmpPath = `${filePath}.${crypto.randomBytes(6).toString('hex')}.tmp`;
-    fs.writeFileSync(tmpPath, JSON.stringify(record, null, 2), 'utf8');
-    fs.renameSync(tmpPath, filePath);
+    try {
+      fs.writeFileSync(tmpPath, JSON.stringify(record, null, 2), 'utf8');
+      fs.renameSync(tmpPath, filePath);
+    } catch (err) {
+      try {
+        if (fs.existsSync(tmpPath)) {
+          fs.unlinkSync(tmpPath);
+        }
+      } catch {
+        // Ignore secondary temp-cleanup error
+      }
+      throw err;
+    }
   }
 
   private readRecord(id: string): ConversationRecord | null {
@@ -674,6 +723,150 @@ export class ConversationManager {
     return true;
   }
 
+  private allocateMonotonicTimestamps(rec: ConversationRecord): {
+    userIso: string;
+    assistantIso: string;
+  } {
+    const lastTs =
+      rec.messages.length > 0 ? Date.parse(rec.messages[rec.messages.length - 1].timestamp) : 0;
+    const nowMs = Date.now();
+    const userMs = Math.max(nowMs, Number.isFinite(lastTs) && lastTs > 0 ? lastTs + 1 : nowMs);
+    const assistantMs = userMs + 1;
+    return {
+      userIso: new Date(userMs).toISOString(),
+      assistantIso: new Date(assistantMs).toISOString(),
+    };
+  }
+
+  private formatDisplayName(candidateId: string): string {
+    const clean = typeof candidateId === 'string' ? candidateId.trim().toLowerCase() : '';
+    if (!clean) return '';
+    const known = ENTITY_BY_ID.get(clean);
+    if (known) return known.displayName;
+    return clean.charAt(0).toUpperCase() + clean.slice(1);
+  }
+
+  private formatReadableChoiceList(names: string[]): string {
+    if (names.length === 0) return '';
+    if (names.length === 1) return names[0];
+    if (names.length === 2) return `${names[0]} or ${names[1]}`;
+    return `${names.slice(0, -1).join(', ')}, or ${names[names.length - 1]}`;
+  }
+
+  /**
+   * Builds a safe clarification payload even if resolver metadata is partially missing or malformed.
+   */
+  public buildClarificationPrompt(
+    originalQuery: string,
+    contextApplied?: Partial<ContextResolutionResult> | null
+  ): ClarificationPromptData {
+    const safeQuery = typeof originalQuery === 'string' ? originalQuery.trim() : '';
+    const rawCandidates = Array.isArray(contextApplied?.candidateReferents)
+      ? contextApplied!.candidateReferents
+      : [];
+
+    const candidateReferents: string[] = [];
+    const seen = new Set<string>();
+    for (const item of rawCandidates) {
+      if (typeof item !== 'string') continue;
+      const normalized = item.trim().toLowerCase();
+      if (!normalized || seen.has(normalized)) continue;
+      seen.add(normalized);
+      candidateReferents.push(normalized);
+    }
+
+    const candidateDisplayNames = candidateReferents
+      .map((id) => this.formatDisplayName(id))
+      .filter(Boolean);
+
+    const referentCategory =
+      typeof contextApplied?.referentCategory === 'string'
+        ? contextApplied.referentCategory
+        : undefined;
+
+    const categoryNoun =
+      referentCategory === 'male_character' || referentCategory === 'female_character'
+        ? 'character'
+        : referentCategory === 'location'
+          ? 'location'
+          : 'referent';
+
+    let clarificationQuestion = '';
+    if (candidateDisplayNames.length >= 2) {
+      clarificationQuestion = `Could you clarify which ${categoryNoun} you mean in "${safeQuery}" — ${this.formatReadableChoiceList(candidateDisplayNames)}?`;
+    } else if (
+      typeof contextApplied?.clarificationNote === 'string' &&
+      contextApplied.clarificationNote.trim()
+    ) {
+      clarificationQuestion = contextApplied.clarificationNote.trim();
+    } else {
+      clarificationQuestion = `Could you clarify which character or location your question "${safeQuery}" refers to?`;
+    }
+
+    return {
+      originalQuery: safeQuery,
+      clarificationQuestion,
+      candidateReferents,
+      candidateDisplayNames,
+      referentCategory,
+    };
+  }
+
+  public appendClarificationExchange(params: {
+    conversationId: string;
+    userContent: string;
+    clarification: ClarificationPromptData;
+  }): {
+    conversation: ConversationRecord;
+    userMessage: ConversationMessage;
+    assistantMessage: ConversationMessage;
+  } {
+    const rec = this.getConversation(params.conversationId);
+    if (!rec) {
+      throw new Error(`Conversation ${params.conversationId} not found`);
+    }
+
+    const { userIso, assistantIso } = this.allocateMonotonicTimestamps(rec);
+
+    const userMessage: ConversationMessage = {
+      id: crypto.randomUUID(),
+      conversationId: rec.id,
+      role: 'user',
+      content: params.userContent,
+      timestamp: userIso,
+    };
+
+    const assistantMessage: ConversationMessage = {
+      id: crypto.randomUUID(),
+      conversationId: rec.id,
+      role: 'assistant',
+      kind: 'clarification',
+      content: params.clarification.clarificationQuestion,
+      timestamp: assistantIso,
+      clarification: params.clarification,
+    };
+
+    rec.messages.push(userMessage, assistantMessage);
+
+    const cap = rec.maxMessages || this.defaultMaxMessages;
+    if (rec.messages.length > cap) {
+      rec.messages = rec.messages.slice(-cap);
+    }
+
+    if (rec.title === 'New Scholarly Inquiry' && params.userContent.trim()) {
+      rec.title = params.userContent.trim().slice(0, 88);
+    }
+
+    rec.updatedAt = assistantMessage.timestamp;
+    this.writeAtomic(rec);
+
+    return {
+      conversation: rec,
+      userMessage,
+      assistantMessage,
+    };
+  }
+
   public appendExchange(params: {
     conversationId: string;
     userContent: string;
@@ -689,23 +882,23 @@ export class ConversationManager {
       throw new Error(`Conversation ${params.conversationId} not found`);
     }
 
-    const tUser = new Date();
-    const tAssistant = new Date(tUser.getTime() + 1);
+    const { userIso, assistantIso } = this.allocateMonotonicTimestamps(rec);
 
     const userMessage: ConversationMessage = {
       id: crypto.randomUUID(),
       conversationId: rec.id,
       role: 'user',
       content: params.userContent,
-      timestamp: tUser.toISOString(),
+      timestamp: userIso,
     };
 
     const assistantMessage: ConversationMessage = {
       id: crypto.randomUUID(),
       conversationId: rec.id,
       role: 'assistant',
+      kind: 'scholarly',
       content: params.assistantContent,
-      timestamp: tAssistant.toISOString(),
+      timestamp: assistantIso,
       scholarlyResponse: params.scholarlyResponse,
     };
 
@@ -852,6 +1045,30 @@ export class ConversationManager {
       };
     }
 
+    // If the immediately preceding turn was a clarification prompt and the user replies briefly
+    // with one of the candidate names (e.g., "Rama" or "I meant Rama"), combine it with the
+    // original ambiguous question so the scholarly engine answers the full intended inquiry.
+    const lastMsg = conversation.messages[conversation.messages.length - 1];
+    if (
+      lastMsg?.role === 'assistant' &&
+      lastMsg.kind === 'clarification' &&
+      lastMsg.clarification?.originalQuery &&
+      currentEntities.length === 1 &&
+      surfaceWords.length <= 4
+    ) {
+      const chosen = currentEntities[0];
+      const orig = lastMsg.clarification.originalQuery.trim();
+      if (orig) {
+        return {
+          usedPriorContext: true,
+          effectiveQuery: `${orig} ${chosen.id}`,
+          resolvedEntities: [chosen.id],
+          ambiguous: false,
+          referentCategory: chosen.category,
+        };
+      }
+    }
+
     const { hasAnaphora, hasObjectOnlyPronoun, targetCategory, isElliptical } =
       this.detectTargetReferentCategory(surfaceWords, trimmed);
 
@@ -936,7 +1153,11 @@ export class ConversationManager {
         for (const def of entities) {
           addScore(def, i, 12 * recencyWeight, 0);
         }
-      } else if (msg.role === 'assistant' && msg.scholarlyResponse?.inScope) {
+      } else if (
+        msg.role === 'assistant' &&
+        msg.kind !== 'clarification' &&
+        msg.scholarlyResponse?.inScope
+      ) {
         hadInScopeTurn = true;
         const sr = msg.scholarlyResponse;
 

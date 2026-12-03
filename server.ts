@@ -171,14 +171,10 @@ async function startServer() {
     res.json(conversation);
   });
 
-  app.post('/api/conversations/:id/messages', (req, res) => {
+  app.post('/api/conversations/:id/messages', async (req, res) => {
     const id = req.params.id;
     if (!conversationManager.isValidId(id)) {
       return res.status(400).json({ error: 'Invalid conversation ID format' });
-    }
-    const conversation = conversationManager.getConversation(id);
-    if (!conversation) {
-      return res.status(404).json({ error: 'Conversation not found' });
     }
 
     const body = (req.body && typeof req.body === 'object' ? req.body : {}) as {
@@ -186,7 +182,12 @@ async function startServer() {
       query?: unknown;
       language?: unknown;
     };
-    const rawContent = typeof body.content === 'string' ? body.content : typeof body.query === 'string' ? body.query : null;
+    const rawContent =
+      typeof body.content === 'string'
+        ? body.content
+        : typeof body.query === 'string'
+          ? body.query
+          : null;
     if (rawContent === null || !rawContent.trim()) {
       return res.status(400).json({ error: 'Message content must be a non-empty string' });
     }
@@ -205,42 +206,97 @@ async function startServer() {
     }
 
     try {
-      const contextApplied = conversationManager.resolveConversationalContext(
-        conversation,
-        trimmedContent
-      );
-      const scholarlyResponse = ramayanaEngine.query(contextApplied.effectiveQuery, prefLang);
-      const assistantContent = conversationManager.formatAssistantContent(scholarlyResponse);
+      const outcome = await conversationManager.runSerialized(id, () => {
+        const conversation = conversationManager.getConversation(id);
+        if (!conversation) {
+          return { notFound: true as const };
+        }
 
-      const saved = conversationManager.appendExchange({
-        conversationId: id,
-        userContent: trimmedContent,
-        assistantContent,
-        scholarlyResponse,
+        const contextApplied = conversationManager.resolveConversationalContext(
+          conversation,
+          trimmedContent
+        );
+
+        if (contextApplied?.ambiguous === true) {
+          const clarification = conversationManager.buildClarificationPrompt(
+            trimmedContent,
+            contextApplied
+          );
+          const saved = conversationManager.appendClarificationExchange({
+            conversationId: id,
+            userContent: trimmedContent,
+            clarification,
+          });
+          return {
+            notFound: false as const,
+            status: 201,
+            payload: {
+              needsClarification: true,
+              clarification,
+              conversation: saved.conversation,
+              userMessage: saved.userMessage,
+              assistantMessage: saved.assistantMessage,
+              scholarlyResponse: null,
+              contextApplied,
+            },
+          };
+        }
+
+        const effectiveQuery =
+          typeof contextApplied?.effectiveQuery === 'string' && contextApplied.effectiveQuery.trim()
+            ? contextApplied.effectiveQuery
+            : trimmedContent;
+
+        const scholarlyResponse = ramayanaEngine.query(effectiveQuery, prefLang);
+        const assistantContent = conversationManager.formatAssistantContent(scholarlyResponse);
+
+        const saved = conversationManager.appendExchange({
+          conversationId: id,
+          userContent: trimmedContent,
+          assistantContent,
+          scholarlyResponse,
+        });
+
+        return {
+          notFound: false as const,
+          status: 201,
+          payload: {
+            needsClarification: false,
+            conversation: saved.conversation,
+            userMessage: saved.userMessage,
+            assistantMessage: saved.assistantMessage,
+            scholarlyResponse,
+            contextApplied,
+          },
+        };
       });
 
-      res.status(201).json({
-        conversation: saved.conversation,
-        userMessage: saved.userMessage,
-        assistantMessage: saved.assistantMessage,
-        scholarlyResponse,
-        contextApplied,
-      });
+      if (outcome.notFound) {
+        return res.status(404).json({ error: 'Conversation not found' });
+      }
+
+      res.status(outcome.status).json(outcome.payload);
     } catch {
       res.status(500).json({ error: 'Failed to process conversation message' });
     }
   });
 
-  app.delete('/api/conversations/:id', (req, res) => {
+  app.delete('/api/conversations/:id', async (req, res) => {
     const id = req.params.id;
     if (!conversationManager.isValidId(id)) {
       return res.status(400).json({ error: 'Invalid conversation ID format' });
     }
-    const deleted = conversationManager.deleteConversation(id);
-    if (!deleted) {
-      return res.status(404).json({ error: 'Conversation not found' });
+    try {
+      const deleted = await conversationManager.runSerialized(id, () =>
+        conversationManager.deleteConversation(id)
+      );
+      if (!deleted) {
+        return res.status(404).json({ error: 'Conversation not found' });
+      }
+      res.json({ deleted: true, id });
+    } catch {
+      res.status(500).json({ error: 'Failed to delete conversation' });
     }
-    res.json({ deleted: true, id });
   });
 
   // --- Public CORS-Enabled REST API v1 (usable from any external app) ---

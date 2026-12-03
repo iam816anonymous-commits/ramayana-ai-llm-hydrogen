@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, BookOpen, Check, Copy, Plus, RotateCcw, ShieldAlert, Trash2 } from 'lucide-react';
+import { ArrowRight, BookOpen, Check, Copy, HelpCircle, Plus, RotateCcw, ShieldAlert, Trash2 } from 'lucide-react';
 import type {
+  ClarificationPromptData,
   ConversationMessage,
   ConversationRecord,
   ConversationSummary,
@@ -76,6 +77,7 @@ export default function App() {
   const [copiedConvId, setCopiedConvId] = useState(false);
   const [selectedMessageId, setSelectedMessageId] = useState<string | null>(null);
   const [contextApplied, setContextApplied] = useState<ConversationTurnResponse['contextApplied'] | null>(null);
+  const [activeClarification, setActiveClarification] = useState<ClarificationPromptData | null>(null);
 
   const [readerTarget, setReaderTarget] = useState<{
     kandaId: KandaId;
@@ -109,6 +111,35 @@ export default function App() {
     }
   };
 
+  const normalizeClarificationData = (
+    raw?: Partial<ClarificationPromptData> | null,
+    fallbackText?: string
+  ): ClarificationPromptData => {
+    const rawIds = Array.isArray(raw?.candidateReferents)
+      ? raw!.candidateReferents.filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+      : [];
+    const rawNames = Array.isArray(raw?.candidateDisplayNames)
+      ? raw!.candidateDisplayNames.filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+      : [];
+    const candidateDisplayNames =
+      rawNames.length > 0
+        ? rawNames
+        : rawIds.map((id) => id.trim().charAt(0).toUpperCase() + id.trim().slice(1));
+    const question =
+      typeof raw?.clarificationQuestion === 'string' && raw.clarificationQuestion.trim()
+        ? raw.clarificationQuestion.trim()
+        : typeof fallbackText === 'string' && fallbackText.trim()
+          ? fallbackText.trim()
+          : 'Could you clarify which character or location your question refers to?';
+    return {
+      originalQuery: typeof raw?.originalQuery === 'string' ? raw.originalQuery : '',
+      clarificationQuestion: question,
+      candidateReferents: rawIds,
+      candidateDisplayNames,
+      referentCategory: typeof raw?.referentCategory === 'string' ? raw.referentCategory : undefined,
+    };
+  };
+
   const applyRestoredConversation = (conv: ConversationRecord) => {
     setActiveConversation(conv);
     setConversationError(null);
@@ -120,11 +151,24 @@ export default function App() {
     }
     const lastAssistant = [...conv.messages]
       .reverse()
-      .find((m) => m.role === 'assistant' && m.scholarlyResponse);
-    if (lastAssistant?.scholarlyResponse) {
+      .find((m) => m.role === 'assistant');
+
+    if (
+      lastAssistant &&
+      (lastAssistant.kind === 'clarification' ||
+        (lastAssistant.clarification && !lastAssistant.scholarlyResponse))
+    ) {
+      setResponse(null);
+      setActiveClarification(
+        normalizeClarificationData(lastAssistant.clarification, lastAssistant.content)
+      );
+      setSelectedMessageId(lastAssistant.id);
+    } else if (lastAssistant?.scholarlyResponse) {
+      setActiveClarification(null);
       setResponse(lastAssistant.scholarlyResponse);
       setSelectedMessageId(lastAssistant.id);
     } else {
+      setActiveClarification(null);
       setResponse(null);
       setSelectedMessageId(null);
     }
@@ -146,6 +190,7 @@ export default function App() {
       setActiveConversation(conv);
       setContextApplied(null);
       if (clearResponse) {
+        setActiveClarification(null);
         setResponse(null);
         setSelectedMessageId(null);
         setQueryInput('');
@@ -198,6 +243,7 @@ export default function App() {
         // ignore
       }
       setActiveConversation(null);
+      setActiveClarification(null);
       setResponse(null);
       setSelectedMessageId(null);
       setContextApplied(null);
@@ -239,9 +285,21 @@ export default function App() {
         }
         const turn = (await res.json()) as ConversationTurnResponse;
         setActiveConversation(turn.conversation);
-        setResponse(turn.scholarlyResponse);
         setSelectedMessageId(turn.assistantMessage.id);
         setContextApplied(turn.contextApplied);
+        if (turn.needsClarification || turn.contextApplied?.ambiguous) {
+          // Clear stale citations from any previous scholarly response
+          setResponse(null);
+          setActiveClarification(
+            normalizeClarificationData(
+              turn.clarification,
+              turn.assistantMessage?.content || turn.contextApplied?.clarificationNote
+            )
+          );
+        } else {
+          setActiveClarification(null);
+          setResponse(turn.scholarlyResponse);
+        }
         setQueryInput('');
         refreshConversationList();
       } else {
@@ -258,6 +316,7 @@ export default function App() {
           throw new Error(`Query failed (${res.status})`);
         }
         const data = (await res.json()) as ScholarlyResponse;
+        setActiveClarification(null);
         setResponse(data);
       }
     } catch (err: any) {
@@ -690,6 +749,12 @@ export default function App() {
                 <div className="mt-3 divide-y divide-[#EFE9DC] max-h-64 overflow-y-auto pr-1">
                   {activeConversation.messages.map((msg: ConversationMessage, idx: number) => {
                     const isSelected = msg.id === selectedMessageId;
+                    const isClarificationMsg =
+                      msg.role === 'assistant' &&
+                      (msg.kind === 'clarification' || (Boolean(msg.clarification) && !msg.scholarlyResponse));
+                    const normalizedClarif = isClarificationMsg
+                      ? normalizeClarificationData(msg.clarification, msg.content)
+                      : null;
                     const timeStr = new Date(msg.timestamp).toLocaleTimeString([], {
                       hour: '2-digit',
                       minute: '2-digit',
@@ -708,19 +773,40 @@ export default function App() {
                             </span>
                             <span
                               className={`font-medium ${
-                                msg.role === 'user' ? 'text-[#9A3412]' : 'text-[#1E3A8A]'
+                                msg.role === 'user'
+                                  ? 'text-[#9A3412]'
+                                  : isClarificationMsg
+                                    ? 'text-[#9A3412]'
+                                    : 'text-[#1E3A8A]'
                               }`}
                             >
-                              {msg.role === 'user' ? 'Scholar' : 'Ādikāvya'}
+                              {msg.role === 'user'
+                                ? 'Scholar'
+                                : isClarificationMsg
+                                  ? 'Ādikāvya · Clarification Needed'
+                                  : 'Ādikāvya'}
                             </span>
                             <span aria-hidden="true" className="text-[#78716C]">·</span>
                             <span className="text-[#78716C] tabular-nums">{timeStr}</span>
                           </div>
 
-                          {msg.role === 'assistant' && msg.scholarlyResponse && (
+                          {isClarificationMsg && normalizedClarif ? (
                             <button
                               type="button"
                               onClick={() => {
+                                setResponse(null);
+                                setActiveClarification(normalizedClarif);
+                                setSelectedMessageId(msg.id);
+                              }}
+                              className="text-xs text-[#9A3412] hover:underline cursor-pointer whitespace-nowrap shrink-0"
+                            >
+                              {isSelected ? 'Awaiting Clarification' : 'View Clarification'}
+                            </button>
+                          ) : msg.role === 'assistant' && msg.scholarlyResponse ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setActiveClarification(null);
                                 setResponse(msg.scholarlyResponse!);
                                 setSelectedMessageId(msg.id);
                               }}
@@ -728,13 +814,26 @@ export default function App() {
                             >
                               {isSelected ? 'Viewing Citations' : 'Inspect Turn'}
                             </button>
-                          )}
+                          ) : null}
                         </div>
-                        <p className="mt-1 text-sm text-[#292524] line-clamp-2">
-                          {msg.role === 'assistant' && msg.scholarlyResponse
-                            ? msg.scholarlyResponse.thesis
-                            : msg.content}
+                        <p
+                          className={`mt-1 text-sm text-[#292524] ${
+                            isClarificationMsg ? '' : 'line-clamp-2'
+                          }`}
+                        >
+                          {isClarificationMsg && normalizedClarif
+                            ? normalizedClarif.clarificationQuestion
+                            : msg.role === 'assistant' && msg.scholarlyResponse
+                              ? msg.scholarlyResponse.thesis
+                              : msg.content}
                         </p>
+                        {isClarificationMsg &&
+                          normalizedClarif &&
+                          normalizedClarif.candidateDisplayNames.length > 0 && (
+                            <p className="mt-1 text-xs text-[#57534E]">
+                              Possible referents: {normalizedClarif.candidateDisplayNames.join(' · ')}
+                            </p>
+                          )}
                       </div>
                     );
                   })}
@@ -747,6 +846,51 @@ export default function App() {
               <div className="mt-8 p-5 border border-[#9A3412] bg-[#FAF5EE] text-sm text-[#7C2D12]">
                 {queryError}
               </div>
+            )}
+
+            {/* Ambiguity Clarification View (Never displays stale scholarly citations) */}
+            {activeClarification && !response && (
+              <section className="mt-10">
+                <div className="max-w-3xl border border-[#9A3412]/50 bg-[#FAF5EE] p-8">
+                  <div className="flex items-center gap-2.5 text-xs tracking-widest uppercase text-[#9A3412]">
+                    <HelpCircle className="w-4 h-4" />
+                    <span>Clarification Required · Ambiguous Reference</span>
+                  </div>
+                  <h2 className="text-2xl sm:text-3xl font-display font-semibold text-[#1C1917] mt-3 text-balance">
+                    {activeClarification.clarificationQuestion}
+                  </h2>
+                  {activeClarification.originalQuery && (
+                    <p className="mt-3 text-sm text-[#57534E]">
+                      Original inquiry:{' '}
+                      <span className="italic text-[#1C1917]">
+                        “{activeClarification.originalQuery}”
+                      </span>
+                    </p>
+                  )}
+
+                  {activeClarification.candidateDisplayNames.length > 0 && (
+                    <div className="mt-6 pt-5 border-t border-[#E5DEC9]">
+                      <div className="text-xs uppercase tracking-wider text-[#57534E] mb-3">
+                        Select the intended referent or submit a clarified question above
+                      </div>
+                      <div className="flex flex-wrap gap-2.5">
+                        {activeClarification.candidateDisplayNames.map((name) => (
+                          <button
+                            key={name}
+                            type="button"
+                            disabled={loadingQuery}
+                            onClick={() => runInquiry(name)}
+                            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium bg-[#FBF9F5] border border-[#9A3412] text-[#9A3412] hover:bg-[#9A3412] hover:text-[#FBF9F5] disabled:opacity-50 transition-colors cursor-pointer"
+                          >
+                            <span>Clarify: {name}</span>
+                            <ArrowRight className="w-3.5 h-3.5" />
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </section>
             )}
 
             {/* Scholarly Output Section */}

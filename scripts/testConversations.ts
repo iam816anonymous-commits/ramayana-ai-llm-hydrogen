@@ -1,4 +1,8 @@
 import assert from 'assert';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { ConversationManager } from '../src/server/conversationManager';
 
 const BASE = 'http://localhost:3000';
 
@@ -232,6 +236,10 @@ async function runPhase1() {
     body: JSON.stringify({ content: 'What did he say?' }),
   });
   assert.strictEqual(ambFollowUp.status, 201);
+  assert.strictEqual(ambFollowUp.json.needsClarification, true, 'Ambiguous turn must require clarification');
+  assert.strictEqual(ambFollowUp.json.scholarlyResponse, null, 'Clarification must not fabricate a scholarly response');
+  assert.strictEqual(ambFollowUp.json.assistantMessage.kind, 'clarification');
+  assert.strictEqual(ambFollowUp.json.assistantMessage.scholarlyResponse, undefined);
   assert.strictEqual(ambFollowUp.json.contextApplied.usedPriorContext, false, 'Ambiguous referent must not guess');
   assert.strictEqual(ambFollowUp.json.contextApplied.ambiguous, true, 'Ambiguity status must be true');
   assert.ok(
@@ -349,12 +357,286 @@ async function runPhase1() {
   assert.strictEqual(ambUserLast.content, 'What did he say?');
   console.log('PASS [Task02-6]: Conversations isolated (Sita vs Kaikeyi) and original user messages stored unchanged');
 
-  // Clean up Task 02 temporary test conversations
+  // ============================================================================
+  // TASK 03: CLARIFICATION FLOW & SAFE METADATA TESTS
+  // ============================================================================
+  console.log('\n=== TASK 03: Clarification Handling Tests ===');
+
+  // T3-1: Verify ambiguous turn stored explicitly without fabricated scholarly response & survives reload
+  const ambReloadCheck = await api(`/api/conversations/${convAmbId}`);
+  assert.strictEqual(ambReloadCheck.status, 200);
+  const ambMsgs = ambReloadCheck.json.messages as Array<{
+    role: string;
+    kind?: string;
+    content: string;
+    scholarlyResponse?: unknown;
+    clarification?: {
+      originalQuery: string;
+      clarificationQuestion: string;
+      candidateReferents: string[];
+      candidateDisplayNames: string[];
+    };
+  }>;
+  assert.strictEqual(ambMsgs.length, 4);
+  const clarifTurn = ambMsgs[3];
+  assert.strictEqual(clarifTurn.role, 'assistant');
+  assert.strictEqual(clarifTurn.kind, 'clarification');
+  assert.strictEqual(clarifTurn.scholarlyResponse, undefined, 'Clarification turn must not store scholarlyResponse');
+  assert.ok(clarifTurn.clarification, 'Clarification metadata must survive reload');
+  assert.strictEqual(clarifTurn.clarification!.originalQuery, 'What did he say?');
+  assert.ok(clarifTurn.clarification!.candidateDisplayNames.includes('Rama'));
+  assert.ok(clarifTurn.clarification!.candidateDisplayNames.includes('Lakshmana'));
+  console.log('PASS [Task03-1]: Clarification turn stored explicitly without scholarlyResponse & survives reload');
+
+  // T3-2: Verify submitting a brief clarified reply ("Rama") produces a normal scholarly response
+  const clarifiedReply = await api(`/api/conversations/${convAmbId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content: 'Rama' }),
+  });
+  assert.strictEqual(clarifiedReply.status, 201);
+  assert.strictEqual(clarifiedReply.json.needsClarification, false);
+  assert.ok(clarifiedReply.json.scholarlyResponse, 'Clarified reply must produce scholarlyResponse');
+  assert.strictEqual(clarifiedReply.json.scholarlyResponse.inScope, true);
+  assert.strictEqual(clarifiedReply.json.assistantMessage.kind, 'scholarly');
+  assert.ok(
+    clarifiedReply.json.contextApplied.effectiveQuery.includes('rama'),
+    `Expected clarified query to include rama, got: ${clarifiedReply.json.contextApplied.effectiveQuery}`
+  );
+  console.log('PASS [Task03-2]: Clarified reply "Rama" produced a normal scholarly response');
+
+  // T3-3: Verify missing/malformed clarification metadata is handled safely
+  const tmpSafeDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ramayana-safe-clarif-'));
+  try {
+    const mgr = new ConversationManager({ storageDir: tmpSafeDir });
+    const fallbackClarif = mgr.buildClarificationPrompt('What did he say?', {
+      ambiguous: true,
+      candidateReferents: [undefined as unknown as string, '', '  RAMA  ', 'rama'],
+      clarificationNote: '',
+    });
+    assert.deepStrictEqual(fallbackClarif.candidateReferents, ['rama']);
+    assert.deepStrictEqual(fallbackClarif.candidateDisplayNames, ['Rama']);
+    assert.ok(fallbackClarif.clarificationQuestion.length > 10);
+
+    const nullClarif = mgr.buildClarificationPrompt('Who went there?', null);
+    assert.deepStrictEqual(nullClarif.candidateReferents, []);
+    assert.ok(nullClarif.clarificationQuestion.includes('Who went there?'));
+    console.log('PASS [Task03-3]: Missing/malformed clarification metadata handled safely');
+  } finally {
+    fs.rmSync(tmpSafeDir, { recursive: true, force: true });
+  }
+
+  // Clean up Task 02/03 temporary test conversations
   await api(`/api/conversations/${convSitaId}`, { method: 'DELETE' });
   await api(`/api/conversations/${convLocId}`, { method: 'DELETE' });
   await api(`/api/conversations/${convAmbId}`, { method: 'DELETE' });
   await api(`/api/conversations/${convCleanId}`, { method: 'DELETE' });
   await api(`/api/conversations/${convKaikeyiId}`, { method: 'DELETE' });
+
+  // ============================================================================
+  // TASK 04: PER-CONVERSATION WRITE SERIALIZATION & CONCURRENCY TESTS
+  // ============================================================================
+  console.log('\n=== TASK 04: Per-Conversation Write Serialization Tests ===');
+
+  // T4-1: Two simultaneous requests to the same conversation
+  const convTwo = await api('/api/conversations', {
+    method: 'POST',
+    body: JSON.stringify({ title: 'Task04 Two Concurrent' }),
+  });
+  assert.strictEqual(convTwo.status, 201);
+  const convTwoId = convTwo.json.id as string;
+
+  const twoResults = await Promise.all([
+    api(`/api/conversations/${convTwoId}/messages`, {
+      method: 'POST',
+      body: JSON.stringify({ content: 'Who is Bharata?' }),
+    }),
+    api(`/api/conversations/${convTwoId}/messages`, {
+      method: 'POST',
+      body: JSON.stringify({ content: 'Who is Shatrughna?' }),
+    }),
+  ]);
+  assert.strictEqual(twoResults[0].status, 201);
+  assert.strictEqual(twoResults[1].status, 201);
+
+  const reloadTwo = await api(`/api/conversations/${convTwoId}`);
+  assert.strictEqual(reloadTwo.status, 200);
+  assert.strictEqual(reloadTwo.json.messages.length, 4, 'Both simultaneous exchanges (4 messages) must be retained');
+  console.log('PASS [Task04-1]: 2 simultaneous requests to same conversation preserved all 4 messages');
+
+  // T4-2: At least 10 concurrent requests (12) to the same conversation
+  const convTwelve = await api('/api/conversations', {
+    method: 'POST',
+    body: JSON.stringify({ maxMessages: 40 }),
+  });
+  assert.strictEqual(convTwelve.status, 201);
+  const convTwelveId = convTwelve.json.id as string;
+
+  const concurrentCount = 12;
+  const prompts = Array.from({ length: concurrentCount }, (_, idx) =>
+    `Tell me verse 1.1.${idx + 1} about Rama`
+  );
+  const twelveResults = await Promise.all(
+    prompts.map((content) =>
+      api(`/api/conversations/${convTwelveId}/messages`, {
+        method: 'POST',
+        body: JSON.stringify({ content }),
+      })
+    )
+  );
+  for (const r of twelveResults) {
+    assert.strictEqual(r.status, 201);
+  }
+
+  const reloadTwelve = await api(`/api/conversations/${convTwelveId}`);
+  assert.strictEqual(reloadTwelve.status, 200);
+  const twelveMsgs = reloadTwelve.json.messages as Array<{
+    id: string;
+    role: string;
+    content: string;
+    timestamp: string;
+  }>;
+  assert.strictEqual(
+    twelveMsgs.length,
+    concurrentCount * 2,
+    `Expected ${concurrentCount * 2} messages, got ${twelveMsgs.length}`
+  );
+
+  // Verify no duplicate message IDs and every user prompt is present
+  const idSet = new Set(twelveMsgs.map((m) => m.id));
+  assert.strictEqual(idSet.size, twelveMsgs.length, 'Duplicate message IDs found');
+  const savedUserContents = new Set(
+    twelveMsgs.filter((m) => m.role === 'user').map((m) => m.content)
+  );
+  for (const p of prompts) {
+    assert.ok(savedUserContents.has(p), `Missing concurrent user message: ${p}`);
+  }
+  for (let i = 1; i < twelveMsgs.length; i++) {
+    assert.ok(twelveMsgs[i].timestamp > twelveMsgs[i - 1].timestamp, 'Messages must have strictly increasing timestamps');
+  }
+  assert.notStrictEqual(reloadTwelve.json.title, 'New Scholarly Inquiry', 'Title must be updated');
+  console.log(`PASS [Task04-2]: ${concurrentCount} concurrent requests preserved all ${twelveMsgs.length} messages with unique IDs & strict chronology`);
+
+  // T4-3: History limits under concurrent writes (maxMessages=6 with 10 concurrent writes)
+  const convCapped = await api('/api/conversations', {
+    method: 'POST',
+    body: JSON.stringify({ title: 'Task04 Capped Concurrent', maxMessages: 6 }),
+  });
+  assert.strictEqual(convCapped.status, 201);
+  const convCappedId = convCapped.json.id as string;
+
+  const cappedResults = await Promise.all(
+    Array.from({ length: 10 }, (_, idx) =>
+      api(`/api/conversations/${convCappedId}/messages`, {
+        method: 'POST',
+        body: JSON.stringify({ content: `Cite verse 1.2.${idx + 1}` }),
+      })
+    )
+  );
+  for (const r of cappedResults) assert.strictEqual(r.status, 201);
+
+  const reloadCapped = await api(`/api/conversations/${convCappedId}`);
+  assert.strictEqual(reloadCapped.status, 200);
+  assert.strictEqual(reloadCapped.json.messages.length, 6, 'History limit of 6 must hold under concurrent writes');
+  console.log('PASS [Task04-3]: History limit (6 messages) enforced cleanly under 10 concurrent writes');
+
+  // T4-4: Simultaneous requests to different conversations remain independent
+  const [convXRes, convYRes] = await Promise.all([
+    api('/api/conversations', { method: 'POST', body: JSON.stringify({ title: 'Task04 Conv X' }) }),
+    api('/api/conversations', { method: 'POST', body: JSON.stringify({ title: 'Task04 Conv Y' }) }),
+  ]);
+  const convXId = convXRes.json.id as string;
+  const convYId = convYRes.json.id as string;
+
+  const crossResults = await Promise.all([
+    ...Array.from({ length: 5 }, (_, i) =>
+      api(`/api/conversations/${convXId}/messages`, {
+        method: 'POST',
+        body: JSON.stringify({ content: `ConvX query ${i + 1} about Ayodhya` }),
+      })
+    ),
+    ...Array.from({ length: 5 }, (_, i) =>
+      api(`/api/conversations/${convYId}/messages`, {
+        method: 'POST',
+        body: JSON.stringify({ content: `ConvY query ${i + 1} about Lanka` }),
+      })
+    ),
+  ]);
+  for (const r of crossResults) assert.strictEqual(r.status, 201);
+
+  const [reloadX, reloadY] = await Promise.all([
+    api(`/api/conversations/${convXId}`),
+    api(`/api/conversations/${convYId}`),
+  ]);
+  assert.strictEqual(reloadX.json.messages.length, 10);
+  assert.strictEqual(reloadY.json.messages.length, 10);
+  assert.ok(
+    reloadX.json.messages
+      .filter((m: { role: string }) => m.role === 'user')
+      .every((m: { content: string }) => m.content.startsWith('ConvX'))
+  );
+  assert.ok(
+    reloadY.json.messages
+      .filter((m: { role: string }) => m.role === 'user')
+      .every((m: { content: string }) => m.content.startsWith('ConvY'))
+  );
+  console.log('PASS [Task04-4]: Simultaneous writes across different conversations stayed isolated');
+
+  // T4-5: Failed write followed by successful write (temp file cleanup + queue unblocked)
+  const tmpQueueDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ramayana-queue-recover-'));
+  const origRenameSync = fs.renameSync;
+  try {
+    const qMgr = new ConversationManager({ storageDir: tmpQueueDir });
+    const rec = qMgr.createConversation({ title: 'Queue Recovery Check' });
+
+    // Force renameSync to fail once right after writeFileSync writes the .tmp file
+    fs.renameSync = (() => {
+      throw new Error('Simulated disk I/O error during atomic rename');
+    }) as typeof fs.renameSync;
+
+    let failedCaught = false;
+    try {
+      await qMgr.runSerialized(rec.id, () => {
+        qMgr.appendExchange({
+          conversationId: rec.id,
+          userContent: 'Should fail on atomic rename',
+          assistantContent: 'N/A',
+          scholarlyResponse: twoResults[0].json.scholarlyResponse,
+        });
+      });
+    } catch {
+      failedCaught = true;
+    } finally {
+      fs.renameSync = origRenameSync;
+    }
+    assert.strictEqual(failedCaught, true, 'Simulated atomic rename failure must throw');
+
+    // Verify no leftover .tmp files exist
+    const leftoverTmp = fs.readdirSync(tmpQueueDir).filter((f) => f.endsWith('.tmp'));
+    assert.strictEqual(leftoverTmp.length, 0, 'Temporary files must be cleaned up on failure');
+
+    // Next serialized write to the exact same conversation must succeed (not blocked)
+    const recovered = await qMgr.runSerialized(rec.id, () =>
+      qMgr.appendExchange({
+        conversationId: rec.id,
+        userContent: 'Recovery query after failure',
+        assistantContent: 'Recovered assistant text',
+        scholarlyResponse: twoResults[0].json.scholarlyResponse,
+      })
+    );
+    assert.strictEqual(recovered.conversation.messages.length, 2);
+    assert.strictEqual(recovered.userMessage.content, 'Recovery query after failure');
+    console.log('PASS [Task04-5]: Failed write cleaned temp files and subsequent write succeeded without queue deadlock');
+  } finally {
+    fs.renameSync = origRenameSync;
+    fs.rmSync(tmpQueueDir, { recursive: true, force: true });
+  }
+
+  // Clean up Task 04 temporary test conversations
+  await api(`/api/conversations/${convTwoId}`, { method: 'DELETE' });
+  await api(`/api/conversations/${convTwelveId}`, { method: 'DELETE' });
+  await api(`/api/conversations/${convCappedId}`, { method: 'DELETE' });
+  await api(`/api/conversations/${convXId}`, { method: 'DELETE' });
+  await api(`/api/conversations/${convYId}`, { method: 'DELETE' });
 
   // Emit convAId so Phase 2 (after server restart) can verify persistence across restart!
   console.log(`PERSIST_CHECK_ID=${convAId}`);
