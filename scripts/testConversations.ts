@@ -10,8 +10,12 @@ const BASE = 'http://localhost:3000';
 
 async function api(path: string, init?: RequestInit) {
   const res = await fetch(`${BASE}${path}`, {
-    headers: { 'Content-Type': 'application/json', ...(init?.headers || {}) },
     ...init,
+    headers: {
+      'Content-Type': 'application/json',
+      Connection: 'close',
+      ...(init?.headers || {}),
+    },
   });
   const text = await res.text();
   let json: any = null;
@@ -1204,6 +1208,281 @@ async function runPhase1() {
     console.log('PASS [Task05-7]: Missing/invalid citation metadata handled safely without inventing verse IDs');
   } finally {
     fs.rmSync(tmpBadCiteDir, { recursive: true, force: true });
+  }
+
+  // ============================================================================
+  // TASK 06: CONVERSATION RELIABILITY REGRESSIONS
+  // ============================================================================
+  console.log('\n=== TASK 06: Conversation Reliability Regressions ===');
+
+  // T6-1: Competing female characters -> clarification -> user reply -> continued pronoun continuity
+  const convT6Fem = await api('/api/conversations', {
+    method: 'POST',
+    body: JSON.stringify({ title: 'Task06 Female Competing & Continuity' }),
+  });
+  assert.strictEqual(convT6Fem.status, 201);
+  const convT6FemId = convT6Fem.json.id as string;
+
+  await api(`/api/conversations/${convT6FemId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content: 'Discuss Kausalya and Kaikeyi during Rama exile.' }),
+  });
+  const femAmb = await api(`/api/conversations/${convT6FemId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content: 'Why did she demand two boons?' }),
+  });
+  assert.strictEqual(femAmb.status, 201);
+  assert.strictEqual(femAmb.json.needsClarification, true, 'Competing female characters must trigger clarification');
+  assert.ok(
+    femAmb.json.contextApplied.candidateReferents?.includes('kaikeyi') &&
+      femAmb.json.contextApplied.candidateReferents?.includes('kausalya'),
+    `Expected kaikeyi and kausalya candidates, got ${JSON.stringify(femAmb.json.contextApplied)}`
+  );
+
+  const femClarified = await api(`/api/conversations/${convT6FemId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content: 'Kaikeyi' }),
+  });
+  assert.strictEqual(femClarified.status, 201);
+  assert.strictEqual(femClarified.json.needsClarification, false);
+  assert.strictEqual(femClarified.json.scholarlyResponse.inScope, true);
+  assert.deepStrictEqual(femClarified.json.contextApplied.resolvedEntities, ['kaikeyi']);
+  await verifyAllCitationsExist(femClarified.json.scholarlyResponse.citations, 'T6-1 Clarified Kaikeyi');
+  console.log('PASS [Task06-1]: Competing female characters triggered clarification and user reply resolved cleanly');
+
+  // T6-2: Multi-Kanda topic transitions (Bala 1 -> Sundara 5 -> Uttara 7) with zero cross-Kanda leakage
+  const convT6Kanda = await api('/api/conversations', {
+    method: 'POST',
+    body: JSON.stringify({ title: 'Task06 Cross-Kanda Transitions' }),
+  });
+  assert.strictEqual(convT6Kanda.status, 201);
+  const convT6KandaId = convT6Kanda.json.id as string;
+
+  const k1Turn = await api(`/api/conversations/${convT6KandaId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content: 'How did Vishvamitra guide Rama against Tataka in Bala Kanda?' }),
+  });
+  assert.strictEqual(k1Turn.status, 201);
+  const k1VerseIds = new Set<string>(
+    (k1Turn.json.scholarlyResponse.citations || []).map((c: { shloka: { id: string } }) => c.shloka.id)
+  );
+
+  const k5Turn = await api(`/api/conversations/${convT6KandaId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content: 'How did Hanuman find Sita in Ashokavatika?' }),
+  });
+  assert.strictEqual(k5Turn.status, 201);
+  assert.strictEqual(k5Turn.json.contextApplied.retrievalContext?.isTopicShift, true);
+
+  const k7Turn = await api(`/api/conversations/${convT6KandaId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content: 'Describe Valmiki sheltering Sita and naming Kusha and Lava in Uttara Kanda.' }),
+  });
+  assert.strictEqual(k7Turn.status, 201);
+  assert.strictEqual(k7Turn.json.contextApplied.retrievalContext?.isTopicShift, true);
+
+  const k7FollowUp = await api(`/api/conversations/${convT6KandaId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content: 'What happened next?' }),
+  });
+  assert.strictEqual(k7FollowUp.status, 201);
+  const k7Ctx = k7FollowUp.json.contextApplied.retrievalContext;
+  assert.strictEqual(k7Ctx?.isFollowUp, true);
+  assert.ok(
+    !k7Ctx?.kandaNumbers?.includes(1) && !k7Ctx?.kandaNumbers?.includes(5),
+    `Expected no Bala(1)/Sundara(5) Kanda leakage into Uttara follow-up, got ${JSON.stringify(k7Ctx?.kandaNumbers)}`
+  );
+  assert.ok(
+    !k7Ctx?.citedVerseIds?.some((id: string) => k1VerseIds.has(id) || id.startsWith('1.') || id.startsWith('5.')),
+    `Stale Bala/Sundara verse leaked into Uttara follow-up: ${JSON.stringify(k7Ctx?.citedVerseIds)}`
+  );
+  await verifyAllCitationsExist(k7FollowUp.json.scholarlyResponse.citations, 'T6-2 Uttara FollowUp');
+  console.log('PASS [Task06-2]: Cross-Kanda transitions (1 -> 5 -> 7) stayed strictly scoped to Uttara Kanda');
+
+  // T6-3: Explicit verse citation after unrelated multi-turn history + next_verse continuity
+  const convT6Cite = await api('/api/conversations', {
+    method: 'POST',
+    body: JSON.stringify({ title: 'Task06 Explicit Verse After Unrelated' }),
+  });
+  assert.strictEqual(convT6Cite.status, 201);
+  const convT6CiteId = convT6Cite.json.id as string;
+
+  await api(`/api/conversations/${convT6CiteId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content: 'Tell me about Shabari offering forest fruits.' }),
+  });
+  await api(`/api/conversations/${convT6CiteId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content: 'Where did she meet Rama?' }),
+  });
+  const explicitAfterUnrelated = await api(`/api/conversations/${convT6CiteId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content: 'Explain 6.18.33' }),
+  });
+  assert.strictEqual(explicitAfterUnrelated.status, 201);
+  assert.strictEqual(explicitAfterUnrelated.json.contextApplied.usedPriorContext, false);
+  assert.strictEqual(explicitAfterUnrelated.json.scholarlyResponse.citations[0].shloka.id, '6.18.33');
+
+  const nextAfterExplicit = await api(`/api/conversations/${convT6CiteId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content: 'What is the significance of the next verse?' }),
+  });
+  assert.strictEqual(nextAfterExplicit.status, 201);
+  assert.strictEqual(nextAfterExplicit.json.contextApplied.usedPriorContext, true);
+  assert.strictEqual(nextAfterExplicit.json.contextApplied.retrievalContext?.sequenceHint, 'next_verse');
+  assert.strictEqual(nextAfterExplicit.json.scholarlyResponse.citations[0].shloka.id, '6.18.34');
+  await verifyAllCitationsExist(nextAfterExplicit.json.scholarlyResponse.citations, 'T6-3 Next Verse 6.18.34');
+  console.log('PASS [Task06-3]: Explicit citation 6.18.33 after unrelated topic + next_verse resolved to 6.18.34');
+
+  await Promise.all([
+    api(`/api/conversations/${convT6FemId}`, { method: 'DELETE' }),
+    api(`/api/conversations/${convT6KandaId}`, { method: 'DELETE' }),
+    api(`/api/conversations/${convT6CiteId}`, { method: 'DELETE' }),
+  ]);
+
+  // T6-4: Same-topic follow-ups where latest in-scope assistant response has NO citations
+  const tmpNoCiteDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ramayana-no-cite-followup-'));
+  try {
+    if (!ramayanaEngine.isReady()) {
+      ramayanaEngine.loadCorpus(path.resolve(process.cwd(), 'data'));
+    }
+    const mgr = new ConversationManager({
+      storageDir: tmpNoCiteDir,
+      verifyVerseId: (id) => Boolean(ramayanaEngine.getVerseById(id)),
+    });
+
+    const mkEmptyInScopeResponse = (query: string) => ({
+      query,
+      detectedLanguage: 'en' as const,
+      detectedScript: 'latin' as const,
+      inScope: true,
+      confidence: 0.5,
+      thesis: 'Empty-citations synthetic in-scope turn for regression testing.',
+      exposition: [],
+      citations: [],
+      analysisTrace: {
+        canonicalTokens: [],
+        directCitationMatch: null,
+        corpusCoverageCount: 24483,
+        processingMs: 1,
+      },
+    });
+
+    const hanumanSample = ramayanaEngine.query('Explain 5.1.1', 'en');
+    const bharataSample = ramayanaEngine.query('Explain 2.1.1', 'en');
+
+    // Case A: Prior Sundara topic had citations; new topic (Bharata) latest in-scope assistant has NO citations
+    const convOnlyEmpty: ConversationRecord = {
+      id: 'testnocitea1',
+      title: 'Empty Citations Active Topic',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:04.000Z',
+      maxMessages: 20,
+      messages: [
+        {
+          id: 'u1',
+          conversationId: 'testnocitea1',
+          role: 'user',
+          content: "Explain Hanuman's leap to Lanka.",
+          timestamp: '2026-01-01T00:00:01.000Z',
+        },
+        {
+          id: 'a1',
+          conversationId: 'testnocitea1',
+          role: 'assistant',
+          kind: 'scholarly',
+          content: 'Hanuman leaped from Mahendra.',
+          timestamp: '2026-01-01T00:00:02.000Z',
+          scholarlyResponse: hanumanSample,
+        },
+        {
+          id: 'u2',
+          conversationId: 'testnocitea1',
+          role: 'user',
+          content: 'Tell me about Bharata.',
+          timestamp: '2026-01-01T00:00:03.000Z',
+        },
+        {
+          id: 'a2',
+          conversationId: 'testnocitea1',
+          role: 'assistant',
+          kind: 'scholarly',
+          content: 'Bharata is Rama brother.',
+          timestamp: '2026-01-01T00:00:04.000Z',
+          scholarlyResponse: mkEmptyInScopeResponse('Tell me about Bharata.'),
+        },
+      ],
+    };
+
+    const resCaseA = mgr.resolveConversationalContext(convOnlyEmpty, 'Why did he go to Chitrakuta?');
+    assert.strictEqual(resCaseA.ambiguous, false);
+    assert.strictEqual(resCaseA.usedPriorContext, true);
+    assert.deepStrictEqual(resCaseA.resolvedEntities, ['bharata']);
+    assert.deepStrictEqual(resCaseA.retrievalContext?.citedVerseIds, []);
+    assert.deepStrictEqual(resCaseA.retrievalContext?.kandaNumbers, []);
+    assert.deepStrictEqual(resCaseA.retrievalContext?.sargaRefs, []);
+    const engCaseA = ramayanaEngine.query(resCaseA.effectiveQuery, 'en', resCaseA.retrievalContext);
+    assert.strictEqual(engCaseA.inScope, true);
+    assert.ok(
+      !engCaseA.citations.some((c) => c.shloka.kandaNumber === 5),
+      'Sundara citations from older topic must not leak when latest topic assistant has no citations'
+    );
+
+    const resNextNoCite = mgr.resolveConversationalContext(convOnlyEmpty, 'What is the significance of the next verse?');
+    assert.strictEqual(resNextNoCite.ambiguous, false);
+    assert.deepStrictEqual(resNextNoCite.retrievalContext?.citedVerseIds, []);
+    const engNextNoCite = ramayanaEngine.query(resNextNoCite.effectiveQuery, 'en', resNextNoCite.retrievalContext);
+    assert.strictEqual(engNextNoCite.inScope, false, 'next_verse without any valid in-topic citation must reject safely');
+
+    // Case B: Active topic has Turn 1 with Ayodhya citation (2.1.1) and Turn 2 same-topic with NO citations
+    const convMixedSameTopic: ConversationRecord = {
+      id: 'testnociteb1',
+      title: 'Mixed Citations Same Topic',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:06.000Z',
+      maxMessages: 20,
+      messages: [
+        ...convOnlyEmpty.messages.slice(0, 3).map((m) => ({ ...m, conversationId: 'testnociteb1' })),
+        {
+          id: 'a2_cited',
+          conversationId: 'testnociteb1',
+          role: 'assistant' as const,
+          kind: 'scholarly' as const,
+          content: 'Bharata Ayodhya citation',
+          timestamp: '2026-01-01T00:00:04.000Z',
+          scholarlyResponse: bharataSample,
+        },
+        {
+          id: 'u3',
+          conversationId: 'testnociteb1',
+          role: 'user' as const,
+          content: 'Why was he distressed?',
+          timestamp: '2026-01-01T00:00:05.000Z',
+        },
+        {
+          id: 'a3_empty',
+          conversationId: 'testnociteb1',
+          role: 'assistant' as const,
+          kind: 'scholarly' as const,
+          content: 'Summary without citations',
+          timestamp: '2026-01-01T00:00:06.000Z',
+          scholarlyResponse: mkEmptyInScopeResponse('Why was he distressed?'),
+        },
+      ],
+    };
+
+    const resCaseB = mgr.resolveConversationalContext(convMixedSameTopic, 'What did he do next?');
+    assert.strictEqual(resCaseB.ambiguous, false);
+    assert.strictEqual(resCaseB.usedPriorContext, true);
+    assert.deepStrictEqual(resCaseB.resolvedEntities, ['bharata']);
+    assert.ok(
+      resCaseB.retrievalContext?.citedVerseIds.every((id) => id.startsWith('2.')),
+      `Expected only Ayodhya citations or empty, never Sundara: ${JSON.stringify(resCaseB.retrievalContext?.citedVerseIds)}`
+    );
+    assert.ok(!resCaseB.retrievalContext?.kandaNumbers.includes(5));
+    console.log('PASS [Task06-4]: Same-topic follow-ups when latest in-scope assistant has no citations handled safely with zero cross-topic leakage');
+  } finally {
+    fs.rmSync(tmpNoCiteDir, { recursive: true, force: true });
   }
 
   // Emit convAId so Phase 2 (after server restart) can verify persistence across restart!

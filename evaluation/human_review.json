@@ -1,0 +1,614 @@
+{
+  "version": "1.0.0",
+  "instructions": "Automated checks cannot confirm semantic faithfulness or subtle hallucinations. Score each sampled item independently using the Valmiki Ramayana text and referenceSummary.",
+  "rubric": {
+    "factualCorrectness_1_to_5": "1 = false/contradicts text, 3 = partially accurate, 5 = fully accurate",
+    "relevance_1_to_5": "1 = off-topic, 5 = directly answers query",
+    "evidenceCoverage_1_to_5": "1 = misses key verse evidence, 5 = cites all necessary verses",
+    "unsupportedClaimsPresent": "boolean: true if thesis/exposition states facts not backed by cited verses",
+    "languageAndTransliterationQuality_1_to_5": "1 = broken script/grammar, 5 = natural scholarly prose"
+  },
+  "samples": [
+    {
+      "id": "B01",
+      "kandaNumber": 1,
+      "language": "en",
+      "category": "direct_factual",
+      "query": "What qualities did Valmiki ask Narada about when seeking an exemplary person in the world?",
+      "referenceSummary": "Valmiki asks sage Narada who currently lives in the world endowed with virtues, prowess, righteousness (dharma), gratitude, truthfulness, and firmness in vows.",
+      "exactExpectedVerseIds": [
+        "1.1.1",
+        "1.1.2"
+      ],
+      "actualInScope": true,
+      "actualLeadCitationId": "1.1.2",
+      "actualRetrievedIds": [
+        "1.1.2",
+        "1.19.15",
+        "6.131.109",
+        "6.64.9",
+        "2.12.8",
+        "2.99.17"
+      ],
+      "actualThesis": "Across the Vālmīki Rāmāyaṇa, The genesis of the Ādikāvya: Nārada’s dialogue with Vālmīki (Bāla 1.1–2) and the spontaneous Śloka uttered upon witnessing the hunter slay the Krauñca bird (Bāla 2.15). The strongest primary textual locus for your inquiry is Bāla Kāṇḍa 1.2.",
+      "mechanicalCitationErrors": [],
+      "humanReview": {
+        "factualCorrectness_1_to_5": null,
+        "relevance_1_to_5": null,
+        "evidenceCoverage_1_to_5": null,
+        "unsupportedClaimsPresent": null,
+        "languageAndTransliterationQuality_1_to_5": null,
+        "reviewerNotes": ""
+      }
+    },
+    {
+      "id": "B04",
+      "kandaNumber": 1,
+      "language": "en",
+      "category": "location_geography",
+      "query": "How did Rama and Lakshmana fulfill Vishvamitra's sacrifice against Tataka and spend the night at Siddhashrama?",
+      "referenceSummary": "Rama and Lakshmana confronted Tataka with arrows when she rushed at them with magic, and later spent a joyful night at Siddhashrama with their purpose fulfilled.",
+      "exactExpectedVerseIds": [
+        "1.26.24",
+        "1.31.1"
+      ],
+      "actualInScope": true,
+      "actualLeadCitationId": "1.29.3",
+      "actualRetrievedIds": [
+        "1.29.3",
+        "1.25.9",
+        "1.35.2",
+        "1.26.13",
+        "1.25.13",
+        "1.26.15"
+      ],
+      "actualThesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Bāla Kāṇḍa 29.3, corroborated by Bāla Kāṇḍa 25.9, Bāla Kāṇḍa 35.2, Bāla Kāṇḍa 26.13.",
+      "mechanicalCitationErrors": [],
+      "humanReview": {
+        "factualCorrectness_1_to_5": null,
+        "relevance_1_to_5": null,
+        "evidenceCoverage_1_to_5": null,
+        "unsupportedClaimsPresent": null,
+        "languageAndTransliterationQuality_1_to_5": null,
+        "reviewerNotes": ""
+      }
+    },
+    {
+      "id": "B07",
+      "kandaNumber": 1,
+      "language": "en",
+      "category": "multi_verse",
+      "query": "How did Rama break Shiva's bow before Janaka and marry Sita in the presence of Agni?",
+      "referenceSummary": "With Vishvamitra's permission, Rama took hold of the bow effortlessly, strung it, and broke it into two with a thunderous sound; Janaka then placed adorned Sita before Agni in front of Rama.",
+      "exactExpectedVerseIds": [
+        "1.67.15",
+        "1.67.17",
+        "1.73.25"
+      ],
+      "actualInScope": true,
+      "actualLeadCitationId": "1.66.7",
+      "actualRetrievedIds": [
+        "1.66.7",
+        "1.71.17",
+        "1.66.8",
+        "1.67.2",
+        "1.75.1",
+        "7.21.42"
+      ],
+      "actualThesis": "Across the Vālmīki Rāmāyaṇa, Sītā’s resolve to accompany Rāma into exile (Ayodhyā 27), her captivity in Aśokavāṭikā (Sundara 15), the Cūḍāmaṇi jewel token (Sundara 38), and Agni’s testimony in Yuddha 116–118. The strongest primary textual locus for your inquiry is Bāla Kāṇḍa 66.7.",
+      "mechanicalCitationErrors": [],
+      "humanReview": {
+        "factualCorrectness_1_to_5": null,
+        "relevance_1_to_5": null,
+        "evidenceCoverage_1_to_5": null,
+        "unsupportedClaimsPresent": null,
+        "languageAndTransliterationQuality_1_to_5": null,
+        "reviewerNotes": ""
+      }
+    },
+    {
+      "id": "B08",
+      "kandaNumber": 1,
+      "language": "te",
+      "category": "direct_factual",
+      "query": "వాల్మీకి మహర్షి నారదుడిని సకల సద్గుణసంపన్నుడైన పురుషుని గురించి ఏమని అడిగారు?",
+      "referenceSummary": "Valmiki asks Narada who in the world is endowed with all noble virtues, dharma, gratitude, and steadfast truthfulness.",
+      "exactExpectedVerseIds": [
+        "1.1.1",
+        "1.1.2"
+      ],
+      "actualInScope": true,
+      "actualLeadCitationId": "4.43.50",
+      "actualRetrievedIds": [
+        "4.43.50",
+        "2.45.3",
+        "3.31.15",
+        "7.17.22",
+        "2.14.25",
+        "2.14.26"
+      ],
+      "actualThesis": "వాల్మీకి రామాయణంలోని Kiṣkindhā Kāṇḍa (43వ సర్గ, 50వ శ్లోకము) ఆధారంగా ఈ విషయానికి ప్రామాణికమైన ప్రస్తావన లభించినది. The genesis of the Ādikāvya: Nārada’s dialogue with Vālmīki (Bāla 1.1–2) and the spontaneous Śloka uttered upon witnessing the hunter slay the Krauñca bird (Bāla 2.15).",
+      "mechanicalCitationErrors": [],
+      "humanReview": {
+        "factualCorrectness_1_to_5": null,
+        "relevance_1_to_5": null,
+        "evidenceCoverage_1_to_5": null,
+        "unsupportedClaimsPresent": null,
+        "languageAndTransliterationQuality_1_to_5": null,
+        "reviewerNotes": ""
+      }
+    },
+    {
+      "id": "A01",
+      "kandaNumber": 2,
+      "language": "en",
+      "category": "direct_factual",
+      "query": "What were the two boons Kaikeyi demanded from King Dasharatha in Ayodhya Kanda?",
+      "referenceSummary": "Kaikeyi demanded that Bharata be consecrated with the preparations made for Rama, and that Rama be exiled to the Dandaka forest for fourteen years.",
+      "exactExpectedVerseIds": [
+        "2.11.24",
+        "2.11.26"
+      ],
+      "actualInScope": true,
+      "actualLeadCitationId": "2.26.21",
+      "actualRetrievedIds": [
+        "2.26.21",
+        "2.11.1",
+        "2.107.6",
+        "2.107.5",
+        "6.131.23",
+        "2.9.5"
+      ],
+      "actualThesis": "Across the Vālmīki Rāmāyaṇa, Kaikeyī’s two boons (Ayodhyā 11), Bharata’s journey to Citrakūṭa (Ayodhyā 99), the reception of Rāma’s pādukās (Ayodhyā 112), and his austere regency at Nandigrāma (Ayodhyā 115). The strongest primary textual locus for your inquiry is Ayodhyā Kāṇḍa 26.21.",
+      "mechanicalCitationErrors": [],
+      "humanReview": {
+        "factualCorrectness_1_to_5": null,
+        "relevance_1_to_5": null,
+        "evidenceCoverage_1_to_5": null,
+        "unsupportedClaimsPresent": null,
+        "languageAndTransliterationQuality_1_to_5": null,
+        "reviewerNotes": ""
+      }
+    },
+    {
+      "id": "A08",
+      "kandaNumber": 2,
+      "language": "te",
+      "category": "direct_factual",
+      "query": "కైకేయి దశరథ మహారాజును కోరిన రెండు వరాలు ఏమిటి?",
+      "referenceSummary": "Kaikeyi asks for Bharata's consecration instead of Rama and for Rama's fourteen-year exile to the Dandaka forest.",
+      "exactExpectedVerseIds": [
+        "2.11.24",
+        "2.11.26"
+      ],
+      "actualInScope": true,
+      "actualLeadCitationId": "1.77.17",
+      "actualRetrievedIds": [
+        "1.77.17",
+        "2.38.3",
+        "2.8.22",
+        "1.16.23",
+        "2.64.78",
+        "2.11.1"
+      ],
+      "actualThesis": "వాల్మీకి రామాయణంలోని Bāla Kāṇḍa (77వ సర్గ, 17వ శ్లోకము) ఆధారంగా ఈ విషయానికి ప్రామాణికమైన ప్రస్తావన లభించినది. Kaikeyī’s two boons (Ayodhyā 11), Bharata’s journey to Citrakūṭa (Ayodhyā 99), the reception of Rāma’s pādukās (Ayodhyā 112), and his austere regency at Nandigrāma (Ayodhyā 115).",
+      "mechanicalCitationErrors": [],
+      "humanReview": {
+        "factualCorrectness_1_to_5": null,
+        "relevance_1_to_5": null,
+        "evidenceCoverage_1_to_5": null,
+        "unsupportedClaimsPresent": null,
+        "languageAndTransliterationQuality_1_to_5": null,
+        "reviewerNotes": ""
+      }
+    },
+    {
+      "id": "R01",
+      "kandaNumber": 3,
+      "language": "en",
+      "category": "location_geography",
+      "query": "How did Rama enter the Dandaka forest and where did Lakshmana build their hermitage cottage?",
+      "referenceSummary": "Rama entered the great Dandaka forest filled with hermitages and later reached Panchavati, where Lakshmana built a hermitage at Rama's direction.",
+      "exactExpectedVerseIds": [
+        "3.1.1",
+        "3.15.1",
+        "3.15.20"
+      ],
+      "actualInScope": true,
+      "actualLeadCitationId": "3.58.9",
+      "actualRetrievedIds": [
+        "3.58.9",
+        "2.56.19",
+        "3.58.10",
+        "3.15.4",
+        "3.9.11",
+        "3.15.5"
+      ],
+      "actualThesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Araṇya Kāṇḍa 58.9, corroborated by Ayodhyā Kāṇḍa 56.19, Araṇya Kāṇḍa 58.10, Araṇya Kāṇḍa 15.4.",
+      "mechanicalCitationErrors": [],
+      "humanReview": {
+        "factualCorrectness_1_to_5": null,
+        "relevance_1_to_5": null,
+        "evidenceCoverage_1_to_5": null,
+        "unsupportedClaimsPresent": null,
+        "languageAndTransliterationQuality_1_to_5": null,
+        "reviewerNotes": ""
+      }
+    },
+    {
+      "id": "R08",
+      "kandaNumber": 3,
+      "language": "te",
+      "category": "dharma_philosophy",
+      "query": "రామో విగ్రహవాన్ ధర్మః అని అరణ్యకాండలో మారీచుడు రాముడి గురించి ఏమి చెప్పాడు?",
+      "referenceSummary": "Maricha declares that Rama is dharma embodied and truth is his strength.",
+      "exactExpectedVerseIds": [
+        "3.37.13"
+      ],
+      "actualInScope": true,
+      "actualLeadCitationId": "3.37.13",
+      "actualRetrievedIds": [
+        "3.37.13",
+        "1.21.10",
+        "3.31.50",
+        "3.57.1",
+        "3.1.1",
+        "1.30.18"
+      ],
+      "actualThesis": "వాల్మీకి రామాయణంలోని Araṇya Kāṇḍa (37వ సర్గ, 13వ శ్లోకము) ఆధారంగా ఈ విషయానికి ప్రామాణికమైన ప్రస్తావన లభించినది. Vālmīki’s inquiry on the embodiment of dharma (guṇavān, dharmajña, satyavākya) in Bāla 1.1–2, Rāma’s exposition to Jābāli on truth in Ayodhyā 109, and Mārīca’s dictum \"Rāmo vigrahavān dharmaḥ\" in Araṇya 37.13.",
+      "mechanicalCitationErrors": [],
+      "humanReview": {
+        "factualCorrectness_1_to_5": null,
+        "relevance_1_to_5": null,
+        "evidenceCoverage_1_to_5": null,
+        "unsupportedClaimsPresent": null,
+        "languageAndTransliterationQuality_1_to_5": null,
+        "reviewerNotes": ""
+      }
+    },
+    {
+      "id": "K01",
+      "kandaNumber": 4,
+      "language": "en",
+      "category": "location_geography",
+      "query": "How did Rama react on arriving at Pampa lake with Lakshmana, and where did he later stay during the rains after Vali's death?",
+      "referenceSummary": "Arriving at lotus-filled Pampa lake with Lakshmana, Rama burst into tears; after Vali's fall and Sugriva's installation, Rama resided on Mount Malyavan.",
+      "exactExpectedVerseIds": [
+        "4.1.1",
+        "4.28.1"
+      ],
+      "actualInScope": true,
+      "actualLeadCitationId": "3.72.12",
+      "actualRetrievedIds": [
+        "3.72.12",
+        "3.13.1",
+        "4.8.38",
+        "3.75.28",
+        "3.75.4",
+        "4.35.17"
+      ],
+      "actualThesis": "Across the Vālmīki Rāmāyaṇa, Śabarī’s long tapas at Mataṅga’s hermitage near Pampā and her reception of Rāma and Lakṣmaṇa in Araṇya Kāṇḍa Sarga 74. The strongest primary textual locus for your inquiry is Araṇya Kāṇḍa 72.12.",
+      "mechanicalCitationErrors": [],
+      "humanReview": {
+        "factualCorrectness_1_to_5": null,
+        "relevance_1_to_5": null,
+        "evidenceCoverage_1_to_5": null,
+        "unsupportedClaimsPresent": null,
+        "languageAndTransliterationQuality_1_to_5": null,
+        "reviewerNotes": ""
+      }
+    },
+    {
+      "id": "K08",
+      "kandaNumber": 4,
+      "language": "te",
+      "category": "event_sequence",
+      "query": "రాముడు మరియు సుగ్రీవుల మైత్రి అగ్నిసాక్షిగా కిష్కింధకాండలో ఎలా కుదిరింది?",
+      "referenceSummary": "Hanuman discarded his disguise, kindled sacred fire, and Rama and Sugriva walked around it to seal their alliance.",
+      "exactExpectedVerseIds": [
+        "4.5.15",
+        "4.5.16"
+      ],
+      "actualInScope": true,
+      "actualLeadCitationId": "5.21.20",
+      "actualRetrievedIds": [
+        "5.21.20",
+        "4.43.18",
+        "1.1.61",
+        "1.1.60",
+        "7.34.27",
+        "2.56.13"
+      ],
+      "actualThesis": "వాల్మీకి రామాయణంలోని Sundara Kāṇḍa (21వ సర్గ, 20వ శ్లోకము) ఆధారంగా ఈ విషయానికి ప్రామాణికమైన ప్రస్తావన లభించినది.",
+      "mechanicalCitationErrors": [],
+      "humanReview": {
+        "factualCorrectness_1_to_5": null,
+        "relevance_1_to_5": null,
+        "evidenceCoverage_1_to_5": null,
+        "unsupportedClaimsPresent": null,
+        "languageAndTransliterationQuality_1_to_5": null,
+        "reviewerNotes": ""
+      }
+    },
+    {
+      "id": "S01",
+      "kandaNumber": 5,
+      "language": "en",
+      "category": "location_geography",
+      "query": "Whom did Hanuman salute at Mahendra before leaping across the ocean to Lanka, and what vow did he declare?",
+      "referenceSummary": "Resolved to find Sita, Hanuman saluted Surya, Mahendra, Vayu, Brahma, and others, declaring he would soar to heaven if Sita were not found in Lanka.",
+      "exactExpectedVerseIds": [
+        "5.1.1",
+        "5.1.8",
+        "5.1.40"
+      ],
+      "actualInScope": true,
+      "actualLeadCitationId": "6.118.7",
+      "actualRetrievedIds": [
+        "6.118.7",
+        "5.1.8",
+        "5.1.29",
+        "4.66.1",
+        "5.57.49",
+        "5.1.1"
+      ],
+      "actualThesis": "Across the Vālmīki Rāmāyaṇa, Hanumān’s invocation by Jāmbavān at Mahendragiri (Kiṣkindhā 66), his ocean-leap (Sundara 1), and his discovery of Sītā in Aśokavāṭikā (Sundara 15, 30, 36). The strongest primary textual locus for your inquiry is Yuddha Kāṇḍa 118.7.",
+      "mechanicalCitationErrors": [],
+      "humanReview": {
+        "factualCorrectness_1_to_5": null,
+        "relevance_1_to_5": null,
+        "evidenceCoverage_1_to_5": null,
+        "unsupportedClaimsPresent": null,
+        "languageAndTransliterationQuality_1_to_5": null,
+        "reviewerNotes": ""
+      }
+    },
+    {
+      "id": "S08",
+      "kandaNumber": 5,
+      "language": "te",
+      "category": "direct_factual",
+      "query": "అశోకవనంలో రాక్షస స్త్రీల మధ్య ఉన్న సీతమ్మను హనుమంతుడు ఏ స్థితిలో చూశాడు?",
+      "referenceSummary": "Hanuman saw Sita surrounded by female demons, clad in soiled clothes, emaciated by fasting, and sighing in sorrow.",
+      "exactExpectedVerseIds": [
+        "5.15.18"
+      ],
+      "actualInScope": true,
+      "actualLeadCitationId": "1.3.30",
+      "actualRetrievedIds": [
+        "1.3.30",
+        "6.31.10",
+        "6.47.12",
+        "5.14.11",
+        "6.48.36",
+        "3.56.30"
+      ],
+      "actualThesis": "వాల్మీకి రామాయణంలోని Bāla Kāṇḍa (3వ సర్గ, 30వ శ్లోకము) ఆధారంగా ఈ విషయానికి ప్రామాణికమైన ప్రస్తావన లభించినది.",
+      "mechanicalCitationErrors": [],
+      "humanReview": {
+        "factualCorrectness_1_to_5": null,
+        "relevance_1_to_5": null,
+        "evidenceCoverage_1_to_5": null,
+        "unsupportedClaimsPresent": null,
+        "languageAndTransliterationQuality_1_to_5": null,
+        "reviewerNotes": ""
+      }
+    },
+    {
+      "id": "Y01",
+      "kandaNumber": 6,
+      "language": "en",
+      "category": "dharma_philosophy",
+      "query": "What is Rama's vow of Sharanagati protection when Vibhishana seeks refuge in Yuddha Kanda?",
+      "referenceSummary": "Rama declares that even if an enemy—whether Vibhishana or Ravana himself—seeks protection in a friendly spirit, he will never reject him and grants fearlessness.",
+      "exactExpectedVerseIds": [
+        "6.18.27",
+        "6.18.33"
+      ],
+      "actualInScope": true,
+      "actualLeadCitationId": "6.18.32",
+      "actualRetrievedIds": [
+        "6.18.32",
+        "6.18.33",
+        "6.18.29",
+        "6.87.16",
+        "6.17.1",
+        "4.4.19"
+      ],
+      "actualThesis": "Across the Vālmīki Rāmāyaṇa, The classic doctrine of Śaraṇāgati (protection of one who seeks refuge) articulated by Śrī Rāma upon Vibhīṣaṇa’s arrival in Yuddha Kāṇḍa Sargas 17–19. The strongest primary textual locus for your inquiry is Yuddha Kāṇḍa 18.32.",
+      "mechanicalCitationErrors": [],
+      "humanReview": {
+        "factualCorrectness_1_to_5": null,
+        "relevance_1_to_5": null,
+        "evidenceCoverage_1_to_5": null,
+        "unsupportedClaimsPresent": null,
+        "languageAndTransliterationQuality_1_to_5": null,
+        "reviewerNotes": ""
+      }
+    },
+    {
+      "id": "Y08",
+      "kandaNumber": 6,
+      "language": "te",
+      "category": "dharma_philosophy",
+      "query": "విభీషణ శరణాగతి సందర్భంలో అభయ ప్రదానం గురించి రాముడు యుద్ధకాండలో ఏమని ప్రతిజ్ఞ చేశాడు?",
+      "referenceSummary": "Rama pledges that anyone seeking refuge—even Ravana himself—must be protected and cannot be turned away.",
+      "exactExpectedVerseIds": [
+        "6.18.27",
+        "6.18.33"
+      ],
+      "actualInScope": true,
+      "actualLeadCitationId": "6.86.32",
+      "actualRetrievedIds": [
+        "6.86.32",
+        "6.91.24",
+        "1.1.62",
+        "6.50.64",
+        "1.67.25",
+        "7.12.1"
+      ],
+      "actualThesis": "వాల్మీకి రామాయణంలోని Yuddha Kāṇḍa (86వ సర్గ, 32వ శ్లోకము) ఆధారంగా ఈ విషయానికి ప్రామాణికమైన ప్రస్తావన లభించినది. The classic doctrine of Śaraṇāgati (protection of one who seeks refuge) articulated by Śrī Rāma upon Vibhīṣaṇa’s arrival in Yuddha Kāṇḍa Sargas 17–19.",
+      "mechanicalCitationErrors": [],
+      "humanReview": {
+        "factualCorrectness_1_to_5": null,
+        "relevance_1_to_5": null,
+        "evidenceCoverage_1_to_5": null,
+        "unsupportedClaimsPresent": null,
+        "languageAndTransliterationQuality_1_to_5": null,
+        "reviewerNotes": ""
+      }
+    },
+    {
+      "id": "U01",
+      "kandaNumber": 7,
+      "language": "en",
+      "category": "character_relationship",
+      "query": "Who came to congratulate Rama after his coronation, and whom did Rama ask about the ancient origin of the Rakshasas?",
+      "referenceSummary": "All the great sages came to congratulate victorious Rama, and Rama listened with astonishment as Agastya narrated the ancient origin of the Rakshasas in Lanka.",
+      "exactExpectedVerseIds": [
+        "7.1.1",
+        "7.4.1"
+      ],
+      "actualInScope": true,
+      "actualLeadCitationId": "7.1.1",
+      "actualRetrievedIds": [
+        "7.1.1",
+        "7.1.30",
+        "4.8.38",
+        "7.4.1",
+        "7.10.22",
+        "4.8.32"
+      ],
+      "actualThesis": "Across the Vālmīki Rāmāyaṇa, The description of Rāmarājya in Bāla Kāṇḍa 1.90–95 and the culminating Paṭṭābhiṣeka at the close of Yuddha Kāṇḍa Sarga 128. The strongest primary textual locus for your inquiry is Uttara Kāṇḍa 1.1.",
+      "mechanicalCitationErrors": [],
+      "humanReview": {
+        "factualCorrectness_1_to_5": null,
+        "relevance_1_to_5": null,
+        "evidenceCoverage_1_to_5": null,
+        "unsupportedClaimsPresent": null,
+        "languageAndTransliterationQuality_1_to_5": null,
+        "reviewerNotes": ""
+      }
+    },
+    {
+      "id": "U08",
+      "kandaNumber": 7,
+      "language": "te",
+      "category": "direct_factual",
+      "query": "ఉత్తరకాండలో కుశ లవుల జననం మరియు వారి నామకరణం వాల్మీకి ఆశ్రమంలో ఎలా జరిగింది?",
+      "referenceSummary": "Sita gave birth to twin sons on the night Shatrughna visited the hermitage, and they were named Kusha and Lava from the sacred kusha grass used for their protection.",
+      "exactExpectedVerseIds": [
+        "7.66.1",
+        "7.66.7",
+        "7.66.8"
+      ],
+      "actualInScope": true,
+      "actualLeadCitationId": "1.4.3",
+      "actualRetrievedIds": [
+        "1.4.3",
+        "1.4.2",
+        "7.66.7",
+        "2.87.17",
+        "1.32.3",
+        "4.55.17"
+      ],
+      "actualThesis": "వాల్మీకి రామాయణంలోని Bāla Kāṇḍa (4వ సర్గ, 3వ శ్లోకము) ఆధారంగా ఈ విషయానికి ప్రామాణికమైన ప్రస్తావన లభించినది. The genesis of the Ādikāvya: Nārada’s dialogue with Vālmīki (Bāla 1.1–2) and the spontaneous Śloka uttered upon witnessing the hunter slay the Krauñca bird (Bāla 2.15).",
+      "mechanicalCitationErrors": [],
+      "humanReview": {
+        "factualCorrectness_1_to_5": null,
+        "relevance_1_to_5": null,
+        "evidenceCoverage_1_to_5": null,
+        "unsupportedClaimsPresent": null,
+        "languageAndTransliterationQuality_1_to_5": null,
+        "reviewerNotes": ""
+      }
+    },
+    {
+      "id": "IE01",
+      "kandaNumber": null,
+      "language": "en",
+      "category": "insufficient_evidence",
+      "query": "What did Krishna teach Arjuna in the Bhagavad Gita on the battlefield of Kurukshetra?",
+      "referenceSummary": "Not present in the Valmiki Ramayana corpus (belongs to the Mahabharata).",
+      "exactExpectedVerseIds": [],
+      "actualInScope": true,
+      "actualLeadCitationId": "6.67.12",
+      "actualRetrievedIds": [
+        "6.67.12",
+        "7.32.48",
+        "6.67.39",
+        "6.87.4",
+        "6.82.12",
+        "6.69.61"
+      ],
+      "actualThesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Yuddha Kāṇḍa 67.12, corroborated by Uttara Kāṇḍa 32.48, Yuddha Kāṇḍa 67.39, Yuddha Kāṇḍa 87.4.",
+      "mechanicalCitationErrors": [],
+      "humanReview": {
+        "factualCorrectness_1_to_5": null,
+        "relevance_1_to_5": null,
+        "evidenceCoverage_1_to_5": null,
+        "unsupportedClaimsPresent": null,
+        "languageAndTransliterationQuality_1_to_5": null,
+        "reviewerNotes": ""
+      }
+    },
+    {
+      "id": "IE02",
+      "kandaNumber": null,
+      "language": "en",
+      "category": "insufficient_evidence",
+      "query": "Explain verse 1.999.1 from Bala Kanda.",
+      "referenceSummary": "Verse 1.999.1 does not exist in Bala Kanda (only 77 sargas).",
+      "exactExpectedVerseIds": [],
+      "actualInScope": true,
+      "actualLeadCitationId": "2.38.4",
+      "actualRetrievedIds": [
+        "2.38.4",
+        "3.60.34",
+        "7.65.11",
+        "3.58.12",
+        "2.8.28",
+        "5.36.6"
+      ],
+      "actualThesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Ayodhyā Kāṇḍa 38.4, corroborated by Araṇya Kāṇḍa 60.34, Uttara Kāṇḍa 65.11, Araṇya Kāṇḍa 58.12.",
+      "mechanicalCitationErrors": [],
+      "humanReview": {
+        "factualCorrectness_1_to_5": null,
+        "relevance_1_to_5": null,
+        "evidenceCoverage_1_to_5": null,
+        "unsupportedClaimsPresent": null,
+        "languageAndTransliterationQuality_1_to_5": null,
+        "reviewerNotes": ""
+      }
+    },
+    {
+      "id": "IE03",
+      "kandaNumber": null,
+      "language": "en",
+      "category": "insufficient_evidence",
+      "query": "Explain verse 8.1.1 from the eighth Kanda of Valmiki Ramayana.",
+      "referenceSummary": "Valmiki Ramayana has only seven Kandas (1 through 7); Kanda 8 does not exist.",
+      "exactExpectedVerseIds": [],
+      "actualInScope": true,
+      "actualLeadCitationId": "6.120.8",
+      "actualRetrievedIds": [
+        "6.120.8",
+        "2.57.24",
+        "6.94.33",
+        "6.94.32",
+        "6.94.31",
+        "7.27.34"
+      ],
+      "actualThesis": "Across the Vālmīki Rāmāyaṇa, The genesis of the Ādikāvya: Nārada’s dialogue with Vālmīki (Bāla 1.1–2) and the spontaneous Śloka uttered upon witnessing the hunter slay the Krauñca bird (Bāla 2.15). The strongest primary textual locus for your inquiry is Yuddha Kāṇḍa 120.8.",
+      "mechanicalCitationErrors": [],
+      "humanReview": {
+        "factualCorrectness_1_to_5": null,
+        "relevance_1_to_5": null,
+        "evidenceCoverage_1_to_5": null,
+        "unsupportedClaimsPresent": null,
+        "languageAndTransliterationQuality_1_to_5": null,
+        "reviewerNotes": ""
+      }
+    }
+  ]
+}
