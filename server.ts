@@ -3,6 +3,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { createServer as createViteServer } from 'vite';
 import { ramayanaEngine } from './src/server/ramayanaEngine';
+import { ConversationManager } from './src/server/conversationManager';
 import { transliterateAllScripts, type ScholarlyLanguage } from './src/shared/linguistics';
 import type { KandaId } from './src/shared/types';
 
@@ -18,7 +19,7 @@ async function startServer() {
   // Enable CORS on all API routes so external apps anywhere can consume the Ramayana AI APIs
   app.use('/api', (req, res, next) => {
     res.header('Access-Control-Allow-Origin', '*');
-    res.header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.header('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
     res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization');
     if (req.method === 'OPTIONS') {
       return res.sendStatus(204);
@@ -29,6 +30,10 @@ async function startServer() {
   // Load unified corpus + train/load SGNS & MLP neural weights
   const dataDir = path.resolve(__dirname, 'data');
   ramayanaEngine.loadCorpus(dataDir);
+
+  const conversationManager = new ConversationManager({
+    storageDir: path.join(dataDir, 'conversations'),
+  });
 
   // --- Shared Route Handlers ---
   const handleQuery = (req: express.Request, res: express.Response) => {
@@ -115,6 +120,128 @@ async function startServer() {
   app.get('/api/verse/:id', handleVerse);
   app.post('/api/query', handleQuery);
   app.post('/api/transliterate', handleTransliterate);
+
+  // --- Persistent Conversation Memory APIs ---
+  app.get('/api/conversations', (req, res) => {
+    try {
+      const limit = Math.min(50, Math.max(1, Number(req.query.limit || 20)));
+      res.json({ conversations: conversationManager.listConversations(limit) });
+    } catch {
+      res.status(500).json({ error: 'Failed to list conversations' });
+    }
+  });
+
+  app.post('/api/conversations', (req, res) => {
+    try {
+      const body = (req.body && typeof req.body === 'object' ? req.body : {}) as {
+        title?: unknown;
+        maxMessages?: unknown;
+      };
+      if (body.title !== undefined && typeof body.title !== 'string') {
+        return res.status(400).json({ error: 'title must be a string' });
+      }
+      if (
+        body.maxMessages !== undefined &&
+        (typeof body.maxMessages !== 'number' ||
+          !Number.isFinite(body.maxMessages) ||
+          body.maxMessages < 2 ||
+          body.maxMessages > 200)
+      ) {
+        return res.status(400).json({ error: 'maxMessages must be a number between 2 and 200' });
+      }
+      const conversation = conversationManager.createConversation({
+        title: typeof body.title === 'string' ? body.title : undefined,
+        maxMessages: typeof body.maxMessages === 'number' ? body.maxMessages : undefined,
+      });
+      res.status(201).json(conversation);
+    } catch {
+      res.status(500).json({ error: 'Failed to create conversation' });
+    }
+  });
+
+  app.get('/api/conversations/:id', (req, res) => {
+    const id = req.params.id;
+    if (!conversationManager.isValidId(id)) {
+      return res.status(400).json({ error: 'Invalid conversation ID format' });
+    }
+    const conversation = conversationManager.getConversation(id);
+    if (!conversation) {
+      return res.status(404).json({ error: 'Conversation not found' });
+    }
+    res.json(conversation);
+  });
+
+  app.post('/api/conversations/:id/messages', (req, res) => {
+    const id = req.params.id;
+    if (!conversationManager.isValidId(id)) {
+      return res.status(400).json({ error: 'Invalid conversation ID format' });
+    }
+    const conversation = conversationManager.getConversation(id);
+    if (!conversation) {
+      return res.status(404).json({ error: 'Conversation not found' });
+    }
+
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as {
+      content?: unknown;
+      query?: unknown;
+      language?: unknown;
+    };
+    const rawContent = typeof body.content === 'string' ? body.content : typeof body.query === 'string' ? body.query : null;
+    if (rawContent === null || !rawContent.trim()) {
+      return res.status(400).json({ error: 'Message content must be a non-empty string' });
+    }
+    const trimmedContent = rawContent.trim();
+    if (trimmedContent.length > 2000) {
+      return res.status(400).json({ error: 'Message content exceeds 2000 character limit' });
+    }
+
+    const allowedLangs: ScholarlyLanguage[] = ['en', 'te', 'sa', 'hi'];
+    let prefLang: ScholarlyLanguage | undefined;
+    if (body.language !== undefined && body.language !== null && body.language !== 'auto') {
+      if (typeof body.language !== 'string' || !allowedLangs.includes(body.language as ScholarlyLanguage)) {
+        return res.status(400).json({ error: 'Unsupported language code' });
+      }
+      prefLang = body.language as ScholarlyLanguage;
+    }
+
+    try {
+      const contextApplied = conversationManager.resolveConversationalContext(
+        conversation,
+        trimmedContent
+      );
+      const scholarlyResponse = ramayanaEngine.query(contextApplied.effectiveQuery, prefLang);
+      const assistantContent = conversationManager.formatAssistantContent(scholarlyResponse);
+
+      const saved = conversationManager.appendExchange({
+        conversationId: id,
+        userContent: trimmedContent,
+        assistantContent,
+        scholarlyResponse,
+      });
+
+      res.status(201).json({
+        conversation: saved.conversation,
+        userMessage: saved.userMessage,
+        assistantMessage: saved.assistantMessage,
+        scholarlyResponse,
+        contextApplied,
+      });
+    } catch {
+      res.status(500).json({ error: 'Failed to process conversation message' });
+    }
+  });
+
+  app.delete('/api/conversations/:id', (req, res) => {
+    const id = req.params.id;
+    if (!conversationManager.isValidId(id)) {
+      return res.status(400).json({ error: 'Invalid conversation ID format' });
+    }
+    const deleted = conversationManager.deleteConversation(id);
+    if (!deleted) {
+      return res.status(404).json({ error: 'Conversation not found' });
+    }
+    res.json({ deleted: true, id });
+  });
 
   // --- Public CORS-Enabled REST API v1 (usable from any external app) ---
   app.get('/api/v1/model-info', (_req, res) => {

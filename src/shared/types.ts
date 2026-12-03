@@ -109,3 +109,44 @@ export interface ScholarlyResponse {
     };
   };
 }
+
+export type ConversationRole = 'user' | 'assistant';
+
+export interface ConversationMessage {
+  id: string;
+  conversationId: string;
+  role: ConversationRole;
+  content: string;
+  timestamp: string;
+  scholarlyResponse?: ScholarlyResponse;
+}
+
+export interface ConversationRecord {
+  id: string;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
+  maxMessages: number;
+  messages: ConversationMessage[];
+}
+
+export interface ConversationSummary {
+  id: string;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
+  messageCount: number;
+}
+
+export interface ConversationTurnResponse {
+  conversation: ConversationRecord;
+  userMessage: ConversationMessage;
+  assistantMessage: ConversationMessage;
+  scholarlyResponse: ScholarlyResponse;
+  contextApplied: {
+    usedPriorContext: boolean;
+    effectiveQuery: string;
+    resolvedEntities: string[];
+  };
+}
+

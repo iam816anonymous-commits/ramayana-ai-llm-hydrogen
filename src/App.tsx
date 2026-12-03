@@ -1,6 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, BookOpen, ShieldAlert } from 'lucide-react';
+import { ArrowRight, BookOpen, Check, Copy, Plus, RotateCcw, ShieldAlert, Trash2 } from 'lucide-react';
 import type {
+  ConversationMessage,
+  ConversationRecord,
+  ConversationSummary,
+  ConversationTurnResponse,
   CorpusManifest,
   KandaId,
   ScholarlyResponse,
@@ -14,6 +18,8 @@ import { ProvenanceCatalog } from './components/ProvenanceCatalog';
 import { ApiIntegrationView } from './components/ApiIntegrationView';
 
 type ActiveTab = 'inquiry' | 'reader' | 'transliteration' | 'provenance' | 'api';
+
+const ACTIVE_CONV_STORAGE_KEY = 'adikavya_active_conversation_id';
 
 const CURATED_INQUIRIES: Array<{ label: string; query: string }> = [
   {
@@ -62,6 +68,15 @@ export default function App() {
   const [queryError, setQueryError] = useState<string | null>(null);
   const [highlightedVerseId, setHighlightedVerseId] = useState<string | null>(null);
 
+  // Persistent conversation state
+  const [activeConversation, setActiveConversation] = useState<ConversationRecord | null>(null);
+  const [conversationList, setConversationList] = useState<ConversationSummary[]>([]);
+  const [restoreIdInput, setRestoreIdInput] = useState('');
+  const [conversationError, setConversationError] = useState<string | null>(null);
+  const [copiedConvId, setCopiedConvId] = useState(false);
+  const [selectedMessageId, setSelectedMessageId] = useState<string | null>(null);
+  const [contextApplied, setContextApplied] = useState<ConversationTurnResponse['contextApplied'] | null>(null);
+
   const [readerTarget, setReaderTarget] = useState<{
     kandaId: KandaId;
     sarga: number;
@@ -82,29 +97,169 @@ export default function App() {
     setVisibility((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
+  const refreshConversationList = async () => {
+    try {
+      const res = await fetch('/api/conversations');
+      if (res.ok) {
+        const data = (await res.json()) as { conversations: ConversationSummary[] };
+        setConversationList(data.conversations || []);
+      }
+    } catch {
+      // Ignore background list refresh failures
+    }
+  };
+
+  const applyRestoredConversation = (conv: ConversationRecord) => {
+    setActiveConversation(conv);
+    setConversationError(null);
+    setContextApplied(null);
+    try {
+      localStorage.setItem(ACTIVE_CONV_STORAGE_KEY, conv.id);
+    } catch {
+      // ignore storage failure
+    }
+    const lastAssistant = [...conv.messages]
+      .reverse()
+      .find((m) => m.role === 'assistant' && m.scholarlyResponse);
+    if (lastAssistant?.scholarlyResponse) {
+      setResponse(lastAssistant.scholarlyResponse);
+      setSelectedMessageId(lastAssistant.id);
+    } else {
+      setResponse(null);
+      setSelectedMessageId(null);
+    }
+  };
+
+  const createNewConversation = async (clearResponse = true): Promise<ConversationRecord | null> => {
+    setConversationError(null);
+    try {
+      const res = await fetch('/api/conversations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || `Failed to create conversation (${res.status})`);
+      }
+      const conv = (await res.json()) as ConversationRecord;
+      setActiveConversation(conv);
+      setContextApplied(null);
+      if (clearResponse) {
+        setResponse(null);
+        setSelectedMessageId(null);
+        setQueryInput('');
+      }
+      try {
+        localStorage.setItem(ACTIVE_CONV_STORAGE_KEY, conv.id);
+      } catch {
+        // ignore storage error
+      }
+      await refreshConversationList();
+      return conv;
+    } catch (err: any) {
+      setConversationError(err?.message || 'Unable to start new conversation');
+      return null;
+    }
+  };
+
+  const restoreConversationById = async (idToRestore: string) => {
+    const trimmed = idToRestore.trim();
+    if (!trimmed) return;
+    setConversationError(null);
+    try {
+      const res = await fetch(`/api/conversations/${encodeURIComponent(trimmed)}`);
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || `Conversation not found (${res.status})`);
+      }
+      const conv = (await res.json()) as ConversationRecord;
+      applyRestoredConversation(conv);
+      setRestoreIdInput('');
+    } catch (err: any) {
+      setConversationError(err?.message || 'Unable to restore conversation');
+    }
+  };
+
+  const deleteActiveConversation = async () => {
+    if (!activeConversation) return;
+    setConversationError(null);
+    try {
+      const res = await fetch(`/api/conversations/${encodeURIComponent(activeConversation.id)}`, {
+        method: 'DELETE',
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || `Failed to delete conversation (${res.status})`);
+      }
+      try {
+        localStorage.removeItem(ACTIVE_CONV_STORAGE_KEY);
+      } catch {
+        // ignore
+      }
+      setActiveConversation(null);
+      setResponse(null);
+      setSelectedMessageId(null);
+      setContextApplied(null);
+      await refreshConversationList();
+    } catch (err: any) {
+      setConversationError(err?.message || 'Unable to delete conversation');
+    }
+  };
+
   const runInquiry = async (qText: string, langOverride?: 'auto' | ScholarlyLanguage) => {
     const trimmed = qText.trim();
     if (!trimmed) return;
     setLoadingQuery(true);
     setQueryError(null);
+    setConversationError(null);
     setHighlightedVerseId(null);
 
     const activeLang = langOverride ?? languagePref;
 
     try {
-      const res = await fetch('/api/query', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          query: trimmed,
-          language: activeLang === 'auto' ? undefined : activeLang,
-        }),
-      });
-      if (!res.ok) {
-        throw new Error(`Query failed (${res.status})`);
+      let targetConvId = activeConversation?.id;
+      if (!targetConvId) {
+        const created = await createNewConversation(false);
+        targetConvId = created?.id;
       }
-      const data = (await res.json()) as ScholarlyResponse;
-      setResponse(data);
+
+      if (targetConvId) {
+        const res = await fetch(`/api/conversations/${encodeURIComponent(targetConvId)}/messages`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            content: trimmed,
+            language: activeLang === 'auto' ? undefined : activeLang,
+          }),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.error || `Query failed (${res.status})`);
+        }
+        const turn = (await res.json()) as ConversationTurnResponse;
+        setActiveConversation(turn.conversation);
+        setResponse(turn.scholarlyResponse);
+        setSelectedMessageId(turn.assistantMessage.id);
+        setContextApplied(turn.contextApplied);
+        setQueryInput('');
+        refreshConversationList();
+      } else {
+        // Fallback stateless query if conversation creation failed
+        const res = await fetch('/api/query', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            query: trimmed,
+            language: activeLang === 'auto' ? undefined : activeLang,
+          }),
+        });
+        if (!res.ok) {
+          throw new Error(`Query failed (${res.status})`);
+        }
+        const data = (await res.json()) as ScholarlyResponse;
+        setResponse(data);
+      }
     } catch (err: any) {
       setQueryError(err?.message || 'Unable to execute scholarly inquiry');
     } finally {
@@ -125,8 +280,32 @@ export default function App() {
         setManifestError(err?.message || 'Failed to connect to corpus server');
       });
 
-    // Execute initial opening scholarly inquiry
-    runInquiry(CURATED_INQUIRIES[0].query, 'auto');
+    refreshConversationList();
+
+    // Restore persisted active conversation if saved in localStorage
+    let savedId: string | null = null;
+    try {
+      savedId = localStorage.getItem(ACTIVE_CONV_STORAGE_KEY);
+    } catch {
+      savedId = null;
+    }
+
+    if (savedId) {
+      fetch(`/api/conversations/${encodeURIComponent(savedId)}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((conv: ConversationRecord | null) => {
+          if (conv) {
+            applyRestoredConversation(conv);
+          } else {
+            runInquiry(CURATED_INQUIRIES[0].query, 'auto');
+          }
+        })
+        .catch(() => {
+          runInquiry(CURATED_INQUIRIES[0].query, 'auto');
+        });
+    } else {
+      runInquiry(CURATED_INQUIRIES[0].query, 'auto');
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -380,6 +559,188 @@ export default function App() {
                 </figure>
               </div>
             </section>
+
+            {/* Persistent Conversation Memory Bar */}
+            <section className="mt-6 border border-[#D6CEBE] bg-[#F3EFE7]/60 px-5 py-3.5 flex flex-wrap items-center justify-between gap-4">
+              <div className="flex flex-wrap items-center gap-3 text-xs text-[#57534E]">
+                <span className="uppercase tracking-wider font-medium text-[#1C1917]">
+                  Session Memory
+                </span>
+                <span aria-hidden="true">·</span>
+                {activeConversation ? (
+                  <>
+                    <span className="font-mono text-[#9A3412] tabular-nums">
+                      ID {activeConversation.id.slice(0, 8)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(activeConversation.id).catch(() => {});
+                        setCopiedConvId(true);
+                        setTimeout(() => setCopiedConvId(false), 1500);
+                      }}
+                      className="inline-flex items-center gap-1 text-[#57534E] hover:text-[#1C1917] cursor-pointer whitespace-nowrap shrink-0"
+                      title={`Copy full conversation ID: ${activeConversation.id}`}
+                    >
+                      {copiedConvId ? (
+                        <Check className="w-3.5 h-3.5 text-[#14532D]" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" />
+                      )}
+                      <span>{copiedConvId ? 'Copied ID' : 'Copy Full ID'}</span>
+                    </button>
+                    <span aria-hidden="true">·</span>
+                    <span className="tabular-nums">
+                      {activeConversation.messages.length} / {activeConversation.maxMessages} messages
+                    </span>
+                  </>
+                ) : (
+                  <span>No active session</span>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {conversationList.length > 0 && (
+                  <select
+                    aria-label="Restore saved conversation"
+                    value={activeConversation?.id || ''}
+                    onChange={(e) => {
+                      if (e.target.value) restoreConversationById(e.target.value);
+                    }}
+                    className="max-w-[230px] truncate px-2.5 py-1.5 text-xs bg-[#FBF9F5] border border-[#D6CEBE] text-[#1C1917] focus:outline-none focus:border-[#9A3412]"
+                  >
+                    <option value="">Saved Conversations ({conversationList.length})</option>
+                    {conversationList.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.title} ({c.messageCount})
+                      </option>
+                    ))}
+                  </select>
+                )}
+
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    restoreConversationById(restoreIdInput);
+                  }}
+                  className="flex items-center gap-1.5"
+                >
+                  <input
+                    type="text"
+                    value={restoreIdInput}
+                    onChange={(e) => setRestoreIdInput(e.target.value)}
+                    placeholder="Restore by ID..."
+                    aria-label="Restore conversation by ID"
+                    className="w-36 px-2.5 py-1.5 text-xs bg-[#FBF9F5] border border-[#D6CEBE] text-[#1C1917] placeholder:text-[#78716C] focus:outline-none focus:border-[#9A3412]"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!restoreIdInput.trim()}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs bg-[#FBF9F5] border border-[#D6CEBE] text-[#1C1917] hover:border-[#9A3412] disabled:opacity-40 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    <span>Restore</span>
+                  </button>
+                </form>
+
+                <button
+                  type="button"
+                  onClick={() => createNewConversation(true)}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium bg-[#1C1917] text-[#FBF9F5] hover:bg-[#9A3412] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>New Conversation</span>
+                </button>
+
+                {activeConversation && (
+                  <button
+                    type="button"
+                    onClick={deleteActiveConversation}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs border border-[#D6CEBE] bg-[#FBF9F5] text-[#7C2D12] hover:border-[#9A3412] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    title="Delete current conversation"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Delete</span>
+                  </button>
+                )}
+              </div>
+            </section>
+
+            {/* Conversation Error */}
+            {conversationError && (
+              <div className="mt-4 p-4 border border-[#9A3412] bg-[#FAF5EE] text-xs text-[#7C2D12]">
+                {conversationError}
+              </div>
+            )}
+
+            {/* Chronological Conversation History */}
+            {activeConversation && activeConversation.messages.length > 0 && (
+              <section className="mt-6 border border-[#D6CEBE] bg-[#FBF9F5] p-5">
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#E5DEC9]">
+                  <span className="text-xs tracking-widest uppercase text-[#57534E]">
+                    Conversation Transcript · Chronological Order ({activeConversation.messages.length} messages)
+                  </span>
+                  {contextApplied?.usedPriorContext && (
+                    <span className="text-xs font-mono text-[#9A3412]">
+                      Prior context applied: {contextApplied.resolvedEntities.join(' · ')}
+                    </span>
+                  )}
+                </div>
+
+                <div className="mt-3 divide-y divide-[#EFE9DC] max-h-64 overflow-y-auto pr-1">
+                  {activeConversation.messages.map((msg: ConversationMessage, idx: number) => {
+                    const isSelected = msg.id === selectedMessageId;
+                    const timeStr = new Date(msg.timestamp).toLocaleTimeString([], {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    });
+                    return (
+                      <div
+                        key={msg.id}
+                        className={`py-2.5 px-3 transition-colors ${
+                          isSelected ? 'bg-[#FAF5EE]' : ''
+                        }`}
+                      >
+                        <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
+                          <div className="flex items-baseline gap-2">
+                            <span className="font-mono text-[#78716C] tabular-nums">
+                              {String(idx + 1).padStart(2, '0')}.
+                            </span>
+                            <span
+                              className={`font-medium ${
+                                msg.role === 'user' ? 'text-[#9A3412]' : 'text-[#1E3A8A]'
+                              }`}
+                            >
+                              {msg.role === 'user' ? 'Scholar' : 'Ādikāvya'}
+                            </span>
+                            <span aria-hidden="true" className="text-[#78716C]">·</span>
+                            <span className="text-[#78716C] tabular-nums">{timeStr}</span>
+                          </div>
+
+                          {msg.role === 'assistant' && msg.scholarlyResponse && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setResponse(msg.scholarlyResponse!);
+                                setSelectedMessageId(msg.id);
+                              }}
+                              className="text-xs text-[#1E3A8A] hover:underline cursor-pointer whitespace-nowrap shrink-0"
+                            >
+                              {isSelected ? 'Viewing Citations' : 'Inspect Turn'}
+                            </button>
+                          )}
+                        </div>
+                        <p className="mt-1 text-sm text-[#292524] line-clamp-2">
+                          {msg.role === 'assistant' && msg.scholarlyResponse
+                            ? msg.scholarlyResponse.thesis
+                            : msg.content}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
 
             {/* Query Error */}
             {queryError && (
