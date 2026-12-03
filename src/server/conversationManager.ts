@@ -11,34 +11,555 @@ import type {
 
 const CONVERSATION_ID_REGEX = /^[a-zA-Z0-9_-]{8,64}$/;
 
+export type EntityCategory = 'male_character' | 'female_character' | 'location' | 'concept';
+export type ReferentCategory = EntityCategory | 'plural_character' | 'any';
+
+export interface ContextResolutionResult {
+  usedPriorContext: boolean;
+  effectiveQuery: string;
+  resolvedEntities: string[];
+  ambiguous: boolean;
+  candidateReferents?: string[];
+  referentCategory?: ReferentCategory;
+  clarificationNote?: string;
+}
+
+interface EntityDefinition {
+  id: string;
+  displayName: string;
+  category: EntityCategory;
+  /** Canonical / stripped-diacritic whole-word forms that safely match in any script */
+  aliases: string[];
+  /** Extra stems produced by Sanskrit/Telugu inflection stripping (only matched when Devanagari/Telugu/IAST is present) */
+  inflectedStems?: string[];
+}
+
+const ENTITY_REGISTRY: EntityDefinition[] = [
+  // --- Male Characters ---
+  {
+    id: 'rama',
+    displayName: 'Rama',
+    category: 'male_character',
+    aliases: ['rama', 'ramachandra', 'ramacandra', 'raghava', 'raghuvara', 'dasarathi', 'dasharathi', 'kausaleya', 'kakutstha', 'ramudu', 'ramayya'],
+    inflectedStems: ['ram'],
+  },
+  {
+    id: 'lakshmana',
+    displayName: 'Lakshmana',
+    category: 'male_character',
+    aliases: ['lakshmana', 'laksmana', 'lakshman', 'laksman', 'saumitri', 'sumitranandana'],
+  },
+  {
+    id: 'bharata',
+    displayName: 'Bharata',
+    category: 'male_character',
+    aliases: ['bharata', 'barata', 'bharat', 'kaikeyinandan'],
+    inflectedStems: ['barat'],
+  },
+  {
+    id: 'shatrughna',
+    displayName: 'Shatrughna',
+    category: 'male_character',
+    aliases: ['shatrughna', 'satrughna', 'satrugna', 'shatrughn'],
+  },
+  {
+    id: 'hanuman',
+    displayName: 'Hanuman',
+    category: 'male_character',
+    aliases: ['hanuman', 'hanumant', 'hanumanta', 'anjaneya', 'maruti', 'pavanaputra', 'vayuputra', 'kesarinandana'],
+  },
+  {
+    id: 'ravana',
+    displayName: 'Ravana',
+    category: 'male_character',
+    aliases: ['ravana', 'ravan', 'dashagriva', 'dasagriva', 'dashanana', 'dasanana', 'lankesa', 'lankesvara', 'paulastya'],
+  },
+  {
+    id: 'vibhishana',
+    displayName: 'Vibhishana',
+    category: 'male_character',
+    aliases: ['vibhishana', 'vibhisana', 'vibisana', 'vibhishan', 'vibisan'],
+  },
+  {
+    id: 'dasharatha',
+    displayName: 'Dasharatha',
+    category: 'male_character',
+    aliases: ['dasharatha', 'dasaratha', 'dasarata', 'dasharath'],
+  },
+  {
+    id: 'valmiki',
+    displayName: 'Valmiki',
+    category: 'male_character',
+    aliases: ['valmiki', 'valmika', 'adikavi'],
+  },
+  {
+    id: 'narada',
+    displayName: 'Narada',
+    category: 'male_character',
+    aliases: ['narada', 'narad'],
+  },
+  {
+    id: 'vishvamitra',
+    displayName: 'Vishvamitra',
+    category: 'male_character',
+    aliases: ['vishvamitra', 'visvamitra', 'kaushika', 'kausika'],
+  },
+  {
+    id: 'vasishtha',
+    displayName: 'Vasishtha',
+    category: 'male_character',
+    aliases: ['vasishtha', 'vasistha', 'vasista'],
+  },
+  {
+    id: 'sugriva',
+    displayName: 'Sugriva',
+    category: 'male_character',
+    aliases: ['sugriva', 'sugriv'],
+  },
+  {
+    id: 'vali',
+    displayName: 'Vali',
+    category: 'male_character',
+    aliases: ['vali', 'valin', 'baali'],
+  },
+  {
+    id: 'angada',
+    displayName: 'Angada',
+    category: 'male_character',
+    aliases: ['angada', 'angad'],
+  },
+  {
+    id: 'jambavan',
+    displayName: 'Jambavan',
+    category: 'male_character',
+    aliases: ['jambavan', 'jambavat', 'jambavanta'],
+  },
+  {
+    id: 'jatayu',
+    displayName: 'Jatayu',
+    category: 'male_character',
+    aliases: ['jatayu', 'jatayus'],
+  },
+  {
+    id: 'sampati',
+    displayName: 'Sampati',
+    category: 'male_character',
+    aliases: ['sampati'],
+  },
+  {
+    id: 'maricha',
+    displayName: 'Maricha',
+    category: 'male_character',
+    aliases: ['maricha', 'marica'],
+  },
+  {
+    id: 'kumbhakarna',
+    displayName: 'Kumbhakarna',
+    category: 'male_character',
+    aliases: ['kumbhakarna', 'kumbakarna'],
+  },
+  {
+    id: 'indrajit',
+    displayName: 'Indrajit',
+    category: 'male_character',
+    aliases: ['indrajit', 'meghanada', 'meganada'],
+  },
+  {
+    id: 'agastya',
+    displayName: 'Agastya',
+    category: 'male_character',
+    aliases: ['agastya'],
+  },
+  {
+    id: 'guha',
+    displayName: 'Guha',
+    category: 'male_character',
+    aliases: ['guha', 'nishadaraja', 'nisadaraja'],
+  },
+  {
+    id: 'janaka',
+    displayName: 'Janaka',
+    category: 'male_character',
+    aliases: ['janaka', 'videha'],
+  },
+  {
+    id: 'kushadhvaja',
+    displayName: 'Kushadhvaja',
+    category: 'male_character',
+    aliases: ['kushadhvaja', 'kusadvaja'],
+  },
+  {
+    id: 'lava',
+    displayName: 'Lava',
+    category: 'male_character',
+    aliases: ['lava'],
+  },
+  {
+    id: 'kusha',
+    displayName: 'Kusha',
+    category: 'male_character',
+    aliases: ['kusha', 'kusa'],
+  },
+  {
+    id: 'kabandha',
+    displayName: 'Kabandha',
+    category: 'male_character',
+    aliases: ['kabandha', 'kabanda'],
+  },
+  {
+    id: 'khara',
+    displayName: 'Khara',
+    category: 'male_character',
+    aliases: ['khara'],
+  },
+  {
+    id: 'dushana',
+    displayName: 'Dushana',
+    category: 'male_character',
+    aliases: ['dushana', 'dusana'],
+  },
+  {
+    id: 'nala',
+    displayName: 'Nala',
+    category: 'male_character',
+    aliases: ['nala'],
+  },
+  {
+    id: 'nila',
+    displayName: 'Nila',
+    category: 'male_character',
+    aliases: ['nila'],
+  },
+
+  // --- Female Characters ---
+  {
+    id: 'sita',
+    displayName: 'Sita',
+    category: 'female_character',
+    aliases: ['sita', 'seeta', 'seetha', 'janaki', 'vaidehi', 'vaidehii', 'maithili', 'maitili', 'bhumija', 'sitay', 'sitamma'],
+    inflectedStems: ['sit'],
+  },
+  {
+    id: 'kaikeyi',
+    displayName: 'Kaikeyi',
+    category: 'female_character',
+    aliases: ['kaikeyi', 'kaikeyii'],
+  },
+  {
+    id: 'kausalya',
+    displayName: 'Kausalya',
+    category: 'female_character',
+    aliases: ['kausalya', 'kaushalya'],
+  },
+  {
+    id: 'sumitra',
+    displayName: 'Sumitra',
+    category: 'female_character',
+    aliases: ['sumitra'],
+  },
+  {
+    id: 'manthara',
+    displayName: 'Manthara',
+    category: 'female_character',
+    aliases: ['manthara', 'mantara'],
+  },
+  {
+    id: 'shabari',
+    displayName: 'Shabari',
+    category: 'female_character',
+    aliases: ['shabari', 'sabari'],
+  },
+  {
+    id: 'ahalya',
+    displayName: 'Ahalya',
+    category: 'female_character',
+    aliases: ['ahalya'],
+  },
+  {
+    id: 'surpanakha',
+    displayName: 'Surpanakha',
+    category: 'female_character',
+    aliases: ['surpanakha', 'shurpanakha', 'surpanaka'],
+  },
+  {
+    id: 'mandodari',
+    displayName: 'Mandodari',
+    category: 'female_character',
+    aliases: ['mandodari'],
+  },
+  {
+    id: 'tara',
+    displayName: 'Tara',
+    category: 'female_character',
+    aliases: ['tara'],
+  },
+  {
+    id: 'anjana',
+    displayName: 'Anjana',
+    category: 'female_character',
+    aliases: ['anjana', 'anjani'],
+  },
+  {
+    id: 'trijata',
+    displayName: 'Trijata',
+    category: 'female_character',
+    aliases: ['trijata'],
+  },
+  {
+    id: 'tataka',
+    displayName: 'Tataka',
+    category: 'female_character',
+    aliases: ['tataka', 'tadaka'],
+  },
+  {
+    id: 'urmila',
+    displayName: 'Urmila',
+    category: 'female_character',
+    aliases: ['urmila'],
+  },
+  {
+    id: 'anasuya',
+    displayName: 'Anasuya',
+    category: 'female_character',
+    aliases: ['anasuya', 'anasuyaa'],
+  },
+
+  // --- Locations & Sacred Geography ---
+  {
+    id: 'ayodhya',
+    displayName: 'Ayodhya',
+    category: 'location',
+    aliases: ['ayodhya', 'ayodya', 'saketa', 'kosala'],
+  },
+  {
+    id: 'lanka',
+    displayName: 'Lanka',
+    category: 'location',
+    aliases: ['lanka', 'lankapuri', 'trikuta'],
+  },
+  {
+    id: 'mithila',
+    displayName: 'Mithila',
+    category: 'location',
+    aliases: ['mithila', 'mitila'],
+  },
+  {
+    id: 'dandaka',
+    displayName: 'Dandakaranya',
+    category: 'location',
+    aliases: ['dandaka', 'dandakaranya'],
+  },
+  {
+    id: 'panchavati',
+    displayName: 'Panchavati',
+    category: 'location',
+    aliases: ['panchavati', 'pancavati'],
+  },
+  {
+    id: 'kishkindha',
+    displayName: 'Kishkindha',
+    category: 'location',
+    aliases: ['kishkindha', 'kiskindha', 'kiskinda', 'kishkinda'],
+  },
+  {
+    id: 'ashokavatika',
+    displayName: 'Ashokavatika',
+    category: 'location',
+    aliases: ['ashokavatika', 'asokavatika', 'ashokavana', 'asokavana'],
+  },
+  {
+    id: 'chitrakuta',
+    displayName: 'Chitrakuta',
+    category: 'location',
+    aliases: ['chitrakuta', 'citrakuta'],
+  },
+  {
+    id: 'nandigrama',
+    displayName: 'Nandigrama',
+    category: 'location',
+    aliases: ['nandigrama'],
+  },
+  {
+    id: 'mahendragiri',
+    displayName: 'Mahendragiri',
+    category: 'location',
+    aliases: ['mahendragiri', 'mahendra'],
+  },
+  {
+    id: 'pampa',
+    displayName: 'Pampa',
+    category: 'location',
+    aliases: ['pampa', 'pampasar'],
+  },
+  {
+    id: 'sarayu',
+    displayName: 'Sarayu',
+    category: 'location',
+    aliases: ['sarayu'],
+  },
+  {
+    id: 'rishyamuka',
+    displayName: 'Rishyamuka',
+    category: 'location',
+    aliases: ['rishyamuka', 'rsyamuka', 'risyamuka'],
+  },
+  {
+    id: 'godavari',
+    displayName: 'Godavari',
+    category: 'location',
+    aliases: ['godavari'],
+  },
+  {
+    id: 'siddhashrama',
+    displayName: 'Siddhashrama',
+    category: 'location',
+    aliases: ['siddhashrama', 'siddhasrama'],
+  },
+  {
+    id: 'janasthana',
+    displayName: 'Janasthana',
+    category: 'location',
+    aliases: ['janasthana', 'janastana'],
+  },
+
+  // --- Canonical Concepts / Episodes (fallback for "it"/"that") ---
+  {
+    id: 'saranagati',
+    displayName: 'Sharanagati',
+    category: 'concept',
+    aliases: ['saranagati', 'sharanagati', 'refuge'],
+  },
+  {
+    id: 'paduka',
+    displayName: 'Paduka',
+    category: 'concept',
+    aliases: ['paduka', 'sandals'],
+  },
+  {
+    id: 'ramarajya',
+    displayName: 'Ramarajya',
+    category: 'concept',
+    aliases: ['ramarajya'],
+  },
+  {
+    id: 'setu',
+    displayName: 'Setu',
+    category: 'concept',
+    aliases: ['setu', 'ramasetu'],
+  },
+  {
+    id: 'agnipariksha',
+    displayName: 'Agnipariksha',
+    category: 'concept',
+    aliases: ['agnipariksha', 'agnipariksa'],
+  },
+];
+
+const ENTITY_BY_ID = new Map<string, EntityDefinition>();
+const ALIAS_TO_ENTITY = new Map<string, EntityDefinition>();
+const INFLECTED_STEM_TO_ENTITY = new Map<string, EntityDefinition>();
+
+for (const def of ENTITY_REGISTRY) {
+  ENTITY_BY_ID.set(def.id, def);
+  for (const alias of def.aliases) {
+    ALIAS_TO_ENTITY.set(alias, def);
+  }
+  for (const stem of def.inflectedStems || []) {
+    INFLECTED_STEM_TO_ENTITY.set(stem, def);
+  }
+}
+
+const MALE_PRONOUNS = new Set(['he', 'him', 'his', 'himself', 'అతను', 'అతడు', 'ఆయన', 'सः']);
+const FEMALE_PRONOUNS = new Set(['she', 'her', 'hers', 'herself', 'ఆమె', 'सा']);
+const PLURAL_PRONOUNS = new Set(['they', 'them', 'their', 'theirs', 'themselves', 'వారు', 'ते']);
+const OBJECT_ONLY_PRONOUNS = new Set(['him', 'them']);
+const LOCATION_ANAPHORA = new Set([
+  'there', 'here', 'अत्र', 'तत्र', 'అక్కడ', 'ఇక్కడ',
+]);
+const LOCATION_NOUN_CUES = new Set([
+  'place', 'location', 'city', 'kingdom', 'forest', 'island', 'ashram',
+  'hermitage', 'grove', 'mountain', 'river', 'hill', 'spot', 'region',
+]);
+const GENERAL_ANAPHORA = new Set([
+  'it', 'its', 'itself', 'this', 'that', 'these', 'those',
+  'above', 'earlier', 'previous', 'more', 'next', 'continue', 'further',
+  'elaborate', 'detail', 'details', 'same', 'such',
+  'अतः', 'तत्', 'वह', 'उसने', 'उनका', 'उसकी', 'अधिक',
+  'అది', 'ఇది', 'తరువాత', 'మరింత',
+]);
+
 const ANAPHORA_MARKERS = new Set([
-  'he', 'him', 'his', 'himself', 'she', 'her', 'hers', 'herself',
-  'they', 'them', 'their', 'theirs', 'it', 'its', 'this', 'that',
-  'these', 'those', 'there', 'here', 'above', 'earlier', 'previous',
-  'more', 'next', 'continue', 'further', 'elaborate', 'detail', 'details',
-  'also', 'same', 'such', 'what', 'why', 'how', 'when', 'where',
-  'अतः', 'सः', 'सा', 'तत्', 'वह', 'उसने', 'उनका', 'उसकी', 'अधिक',
-  'అతను', 'ఆమె', 'అది', 'ఇది', 'తరువాత', 'మరింత', 'ఎందుకు', 'ఎలా',
+  ...MALE_PRONOUNS,
+  ...FEMALE_PRONOUNS,
+  ...PLURAL_PRONOUNS,
+  ...LOCATION_ANAPHORA,
+  ...GENERAL_ANAPHORA,
+]);
+
+const PURE_ELLIPSIS_STARTERS = new Set([
+  'why', 'how', 'when', 'where', 'elaborate', 'continue', 'more', 'details',
+  'what happened', 'tell me more', 'explain more', 'and then', 'after that',
+  'ఎందుకు', 'ఎలా', 'తరువాత',
 ]);
 
 const OUT_OF_DOMAIN_GUARD = new Set([
   'python', 'javascript', 'typescript', 'react', 'html', 'css', 'sql', 'database',
   'docker', 'kubernetes', 'bitcoin', 'crypto', 'stock', 'nasdaq', 'weather',
-  'football', 'soccer', 'cricket', 'quantum', 'relativity', 'calculus',
-  'recipe', 'pizza', 'mortgage', 'chatgpt', 'openai', 'gemini', 'claude',
-  'machine', 'learning', 'programming', 'software', 'compiler',
+  'forecast', 'temperature', 'rain', 'climate', 'football', 'soccer', 'cricket',
+  'quantum', 'relativity', 'calculus', 'recipe', 'pizza', 'mortgage', 'chatgpt',
+  'openai', 'gemini', 'claude', 'machine', 'learning', 'neural', 'network',
+  'networks', 'programming', 'software', 'compiler', 'algorithm', 'linux',
+  'einstein', 'newton', 'photosynthesis', 'capital', 'france', 'paris', 'london',
+  'tokyo', 'mumbai', 'hyderabad', 'bangalore', 'mars', 'jupiter', 'laptop',
+  'smartphone', 'iphone', 'android', 'netflix', 'movie', 'election', 'tax',
 ]);
 
-const KNOWN_ENTITIES = new Set([
-  'rama', 'sita', 'lakshmana', 'bharata', 'satrughna', 'hanuman', 'ravana',
-  'vibhisana', 'vibhishana', 'valmiki', 'narada', 'visvamitra', 'vasistha',
-  'dasaratha', 'kaikeyi', 'kausalya', 'sumitra', 'manthara', 'sugriva',
-  'vali', 'angada', 'jambavan', 'jatayu', 'sampati', 'sabari', 'shabari',
-  'ahalya', 'marica', 'surpanakha', 'kumbhakarna', 'indrajit', 'agastya',
-  'ayodhya', 'lanka', 'mithila', 'dandaka', 'pancavati', 'kiskindha',
-  'asokavatika', 'dharma', 'satya', 'tapas', 'saranagati', 'paduka',
-  'ramarajya', 'aditya', 'hridaya', 'setu', 'kraunca', 'nisada',
-]);
+function stripDiacriticsLower(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[।॥.,;:!?'"()\[\]{}<>—–\-]/g, ' ');
+}
+
+function extractCanonicalEntities(text: string): EntityDefinition[] {
+  if (!text) return [];
+  const hasIndicOrIAST = /[\u0900-\u097F\u0C00-\u0C7Fāīūṛṝḷḹṁṃḥṅñṭḍṇśṣ]/i.test(text);
+
+  const surfaceWords = stripDiacriticsLower(text).split(/\s+/).filter(Boolean);
+  const phoneticWords = toPhoneticCanonical(text).split(/\s+/).filter(Boolean);
+  const scholarlyTokens = tokenizeScholarly(text);
+
+  const found = new Map<string, EntityDefinition>();
+
+  const inspectToken = (tok: string, allowInflectedStem: boolean) => {
+    const direct = ALIAS_TO_ENTITY.get(tok);
+    if (direct) {
+      found.set(direct.id, direct);
+      return;
+    }
+    // Strip simple English possessive/plural 's' suffix when matching entity names (e.g. "lakshmana's" -> "lakshmanas")
+    if (tok.endsWith('s') && tok.length > 4) {
+      const noS = ALIAS_TO_ENTITY.get(tok.slice(0, -1));
+      if (noS) {
+        found.set(noS.id, noS);
+        return;
+      }
+    }
+    if (allowInflectedStem) {
+      const stemmed = INFLECTED_STEM_TO_ENTITY.get(tok);
+      if (stemmed) {
+        found.set(stemmed.id, stemmed);
+      }
+    }
+  };
+
+  for (const tok of surfaceWords) inspectToken(tok, false);
+  for (const tok of phoneticWords) inspectToken(tok, hasIndicOrIAST);
+  for (const tok of scholarlyTokens) inspectToken(tok, hasIndicOrIAST);
+
+  return Array.from(found.values());
+}
 
 export interface ConversationManagerOptions {
   storageDir: string;
@@ -211,6 +732,87 @@ export class ConversationManager {
     };
   }
 
+  private detectTargetReferentCategory(surfaceWords: string[], rawQuery: string): {
+    hasAnaphora: boolean;
+    hasObjectOnlyPronoun: boolean;
+    targetCategory: ReferentCategory;
+    isElliptical: boolean;
+  } {
+    const wordSet = new Set(surfaceWords);
+    const lowerJoined = surfaceWords.join(' ');
+
+    const hasFemale = surfaceWords.some((w) => FEMALE_PRONOUNS.has(w));
+    const hasMale = surfaceWords.some((w) => MALE_PRONOUNS.has(w));
+    const hasPlural = surfaceWords.some((w) => PLURAL_PRONOUNS.has(w));
+    const hasObjectOnlyPronoun = surfaceWords.some((w) => OBJECT_ONLY_PRONOUNS.has(w));
+    const hasLocationAnaphora =
+      surfaceWords.some((w) => LOCATION_ANAPHORA.has(w)) ||
+      /\b(that|this|the same)\s+(place|city|kingdom|forest|island|ashram|hermitage|grove|mountain|river|hill|spot|region)\b/i.test(
+        rawQuery
+      );
+    const hasLocationNoun = surfaceWords.some((w) => LOCATION_NOUN_CUES.has(w));
+    const hasGeneralAnaphora = surfaceWords.some((w) => GENERAL_ANAPHORA.has(w));
+
+    // Female/male pronouns take strict precedence over generic interrogatives like "where"
+    // (e.g., "Where was she kept?" asks for a location *about* Sita, not a prior location)
+    if (hasFemale && !hasMale) {
+      return {
+        hasAnaphora: true,
+        hasObjectOnlyPronoun,
+        targetCategory: 'female_character',
+        isElliptical: false,
+      };
+    }
+    if (hasMale && !hasFemale) {
+      return {
+        hasAnaphora: true,
+        hasObjectOnlyPronoun,
+        targetCategory: 'male_character',
+        isElliptical: false,
+      };
+    }
+    if (hasLocationAnaphora || (hasLocationNoun && hasGeneralAnaphora)) {
+      return {
+        hasAnaphora: true,
+        hasObjectOnlyPronoun: false,
+        targetCategory: 'location',
+        isElliptical: false,
+      };
+    }
+    if (hasPlural) {
+      return {
+        hasAnaphora: true,
+        hasObjectOnlyPronoun,
+        targetCategory: 'plural_character',
+        isElliptical: false,
+      };
+    }
+    if (hasGeneralAnaphora) {
+      return {
+        hasAnaphora: true,
+        hasObjectOnlyPronoun: false,
+        targetCategory: 'any',
+        isElliptical: false,
+      };
+    }
+
+    // Genuine short elliptical follow-ups without explicit pronouns (e.g., "Why?", "Tell me more", "What happened next?")
+    const isShortFollowUp =
+      surfaceWords.length <= 4 &&
+      (wordSet.size <= 2 ||
+        PURE_ELLIPSIS_STARTERS.has(lowerJoined) ||
+        /^(why|how|when|and then|what happened|which kanda|which sarga|elaborate|tell me more|explain further)\b/i.test(
+          lowerJoined
+        ));
+
+    return {
+      hasAnaphora: false,
+      hasObjectOnlyPronoun: false,
+      targetCategory: 'any',
+      isElliptical: isShortFollowUp,
+    };
+  }
+
   /**
    * Resolves follow-up pronouns and elliptical queries against this conversation's
    * recent history only (never across conversations) without modifying retrieval internals.
@@ -218,58 +820,109 @@ export class ConversationManager {
   public resolveConversationalContext(
     conversation: ConversationRecord,
     newQuery: string
-  ): {
-    usedPriorContext: boolean;
-    effectiveQuery: string;
-    resolvedEntities: string[];
-  } {
+  ): ContextResolutionResult {
     const trimmed = newQuery.trim();
     if (!trimmed || conversation.messages.length === 0) {
       return {
         usedPriorContext: false,
         effectiveQuery: trimmed,
         resolvedEntities: [],
+        ambiguous: false,
       };
     }
 
-    const canonCurrent = toPhoneticCanonical(trimmed);
-    const currentWords = canonCurrent.split(/\s+/).filter(Boolean);
-    const surfaceWords = trimmed
-      .toLowerCase()
-      .replace(/[।॥.,;:!?'"()\[\]{}]/g, ' ')
-      .split(/\s+/)
-      .filter(Boolean);
+    const surfaceWords = stripDiacriticsLower(trimmed).split(/\s+/).filter(Boolean);
+    const canonWords = toPhoneticCanonical(trimmed).split(/\s+/).filter(Boolean);
 
-    // Do not inject prior context onto an explicit out-of-domain query
-    const hasOutOfDomainTerm = currentWords.some((w) => OUT_OF_DOMAIN_GUARD.has(w));
-    const currentHasEntity = currentWords.some((w) => KNOWN_ENTITIES.has(w));
+    const currentEntities = extractCanonicalEntities(trimmed);
+    const currentEntityIds = new Set(currentEntities.map((e) => e.id));
     const currentHasExplicitCitation = /\b[1-7]\s*[.\-:]\s*\d{1,3}\s*[.\-:]\s*\d{1,3}\b/.test(trimmed);
 
-    if ((hasOutOfDomainTerm && !currentHasEntity) || currentHasExplicitCitation) {
+    const hasOutOfDomainTerm =
+      surfaceWords.some((w) => OUT_OF_DOMAIN_GUARD.has(w)) ||
+      canonWords.some((w) => OUT_OF_DOMAIN_GUARD.has(w));
+
+    // Never inject prior Ramayana context onto out-of-domain questions or explicit verse citations
+    if ((hasOutOfDomainTerm && currentEntities.length === 0) || currentHasExplicitCitation) {
       return {
         usedPriorContext: false,
         effectiveQuery: trimmed,
         resolvedEntities: [],
+        ambiguous: false,
       };
     }
 
-    const hasAnaphora =
-      surfaceWords.some((w) => ANAPHORA_MARKERS.has(w)) ||
-      currentWords.some((w) => ANAPHORA_MARKERS.has(w));
-    const isEllipticalFollowUp = !currentHasEntity && surfaceWords.length <= 6;
+    const { hasAnaphora, hasObjectOnlyPronoun, targetCategory, isElliptical } =
+      this.detectTargetReferentCategory(surfaceWords, trimmed);
 
-    if (!hasAnaphora && !isEllipticalFollowUp) {
+    // If the user explicitly introduced a new Ramayana entity and has NO unresolved anaphora
+    // pointing to a different referent (or non-reflexive object pronoun like "What did Rama promise him?"),
+    // treat it as a standalone topic shift.
+    const currentSatisfiesTarget =
+      !hasObjectOnlyPronoun &&
+      (targetCategory === 'male_character'
+        ? currentEntities.some((e) => e.category === 'male_character')
+        : targetCategory === 'female_character'
+          ? currentEntities.some((e) => e.category === 'female_character')
+          : targetCategory === 'location'
+            ? currentEntities.some((e) => e.category === 'location')
+            : currentEntities.length > 0);
+
+    if (currentEntities.length > 0 && (!hasAnaphora || currentSatisfiesTarget)) {
       return {
         usedPriorContext: false,
         effectiveQuery: trimmed,
         resolvedEntities: [],
+        ambiguous: false,
+      };
+    }
+
+    if (!hasAnaphora && !isElliptical) {
+      return {
+        usedPriorContext: false,
+        effectiveQuery: trimmed,
+        resolvedEntities: [],
+        ambiguous: false,
       };
     }
 
     // Inspect only the recent context window from THIS conversation
     const recent = conversation.messages.slice(-this.contextWindowMessages);
-    const entityScores = new Map<string, number>();
+
+    interface ScoredCandidate {
+      def: EntityDefinition;
+      totalScore: number;
+      userScore: number;
+      assistantScore: number;
+      lastUserTurnIdx: number;
+      lastAnyTurnIdx: number;
+    }
+
+    const candidates = new Map<string, ScoredCandidate>();
+    const addScore = (
+      def: EntityDefinition,
+      turnIdx: number,
+      userDelta: number,
+      assistantDelta: number
+    ) => {
+      const existing = candidates.get(def.id) ?? {
+        def,
+        totalScore: 0,
+        userScore: 0,
+        assistantScore: 0,
+        lastUserTurnIdx: -1,
+        lastAnyTurnIdx: -1,
+      };
+      existing.userScore += userDelta;
+      existing.assistantScore += assistantDelta;
+      existing.totalScore += userDelta + assistantDelta;
+      if (userDelta > 0) existing.lastUserTurnIdx = Math.max(existing.lastUserTurnIdx, turnIdx);
+      existing.lastAnyTurnIdx = Math.max(existing.lastAnyTurnIdx, turnIdx);
+      candidates.set(def.id, existing);
+    };
+
     let lastCitedKanda: string | null = null;
+    let lastCitedKandaNumber: number | null = null;
     let lastCitedSarga: number | null = null;
     let lastCitedShloka: number | null = null;
     let hadInScopeTurn = false;
@@ -279,80 +932,195 @@ export class ConversationManager {
       const recencyWeight = i + 1;
 
       if (msg.role === 'user') {
-        const toks = tokenizeScholarly(msg.content);
-        for (const tok of toks) {
-          if (KNOWN_ENTITIES.has(tok)) {
-            entityScores.set(tok, (entityScores.get(tok) ?? 0) + 3 * recencyWeight);
-          } else if (tok.length >= 4 && !ANAPHORA_MARKERS.has(tok)) {
-            entityScores.set(tok, (entityScores.get(tok) ?? 0) + recencyWeight);
-          }
+        const entities = extractCanonicalEntities(msg.content);
+        for (const def of entities) {
+          addScore(def, i, 12 * recencyWeight, 0);
         }
       } else if (msg.role === 'assistant' && msg.scholarlyResponse?.inScope) {
         hadInScopeTurn = true;
         const sr = msg.scholarlyResponse;
-        for (const tok of sr.analysisTrace.canonicalTokens || []) {
-          if (KNOWN_ENTITIES.has(tok)) {
-            entityScores.set(tok, (entityScores.get(tok) ?? 0) + 2 * recencyWeight);
+
+        // Deduplicate per assistant message so repeated mentions across citations + thesis
+        // do not inflate incidental verse characters above explicit user subjects.
+        const bestAssistantMention = new Map<string, { def: EntityDefinition; weight: number }>();
+        const recordAssistantMention = (def: EntityDefinition, weight: number) => {
+          const prev = bestAssistantMention.get(def.id);
+          if (!prev || weight > prev.weight) {
+            bestAssistantMention.set(def.id, { def, weight });
+          }
+        };
+
+        const citations = (sr.citations || []).slice(0, 3);
+        for (let cIdx = 0; cIdx < citations.length; cIdx++) {
+          const shloka = citations[cIdx].shloka;
+          const citationText = [
+            shloka.sargaHeading || '',
+            shloka.englishTranslation || '',
+            shloka.sanskritIAST || '',
+          ].join(' ');
+          const citeEntities = extractCanonicalEntities(citationText);
+          const citeWeight = cIdx === 0 ? 2.5 * recencyWeight : 1.5 * recencyWeight;
+          for (const def of citeEntities) {
+            recordAssistantMention(def, citeWeight);
           }
         }
+
+        const thesisEntities = extractCanonicalEntities(sr.thesis || '');
+        for (const def of thesisEntities) {
+          recordAssistantMention(def, 1.5 * recencyWeight);
+        }
+
+        for (const { def, weight } of bestAssistantMention.values()) {
+          addScore(def, i, 0, weight);
+        }
+
         const topCite = sr.citations?.[0]?.shloka;
         if (topCite) {
           lastCitedKanda = topCite.kandaName;
+          lastCitedKandaNumber = topCite.kandaNumber;
           lastCitedSarga = topCite.sarga;
           lastCitedShloka = topCite.shloka;
         }
       }
     }
 
-    if (!hadInScopeTurn && entityScores.size === 0) {
+    if (!hadInScopeTurn && candidates.size === 0) {
       return {
         usedPriorContext: false,
         effectiveQuery: trimmed,
         resolvedEntities: [],
+        ambiguous: false,
       };
     }
 
     // Handle explicit sequential continuation ("what happened next", "next verse")
     if (
-      /\b(next verse|following verse|next shloka|continue|what happened next)\b/i.test(trimmed) &&
+      /\b(next verse|following verse|next shloka|what happened next)\b/i.test(trimmed) &&
       lastCitedKanda &&
+      lastCitedKandaNumber !== null &&
       lastCitedSarga !== null &&
       lastCitedShloka !== null
     ) {
-      const kandaNum = recent
-        .slice()
-        .reverse()
-        .find((m) => m.scholarlyResponse?.citations?.[0]?.shloka)?.scholarlyResponse?.citations[0]
-        .shloka.kandaNumber;
-      if (kandaNum) {
-        const nextId = `${kandaNum}.${lastCitedSarga}.${lastCitedShloka + 1}`;
-        return {
-          usedPriorContext: true,
-          effectiveQuery: nextId,
-          resolvedEntities: [lastCitedKanda, nextId],
-        };
-      }
+      const nextId = `${lastCitedKandaNumber}.${lastCitedSarga}.${lastCitedShloka + 1}`;
+      return {
+        usedPriorContext: true,
+        effectiveQuery: nextId,
+        resolvedEntities: [lastCitedKanda, nextId],
+        ambiguous: false,
+        referentCategory: 'any',
+      };
     }
 
-    const currentSet = new Set(currentWords);
-    const rankedEntities = Array.from(entityScores.entries())
-      .filter(([term]) => !currentSet.has(term) && !ANAPHORA_MARKERS.has(term))
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 4)
-      .map(([term]) => term);
+    // Filter out entities already present in the current query, then apply category constraints
+    const pool = Array.from(candidates.values()).filter((c) => {
+      if (currentEntityIds.has(c.def.id)) return false;
+      if (targetCategory === 'male_character') return c.def.category === 'male_character';
+      if (targetCategory === 'female_character') return c.def.category === 'female_character';
+      if (targetCategory === 'location') return c.def.category === 'location';
+      if (targetCategory === 'plural_character') {
+        return c.def.category === 'male_character' || c.def.category === 'female_character';
+      }
+      return true;
+    });
 
-    if (rankedEntities.length === 0) {
+    if (pool.length === 0) {
       return {
         usedPriorContext: false,
         effectiveQuery: trimmed,
         resolvedEntities: [],
+        ambiguous: false,
+        referentCategory: targetCategory,
       };
     }
 
+    // Rank candidates: higher totalScore first, then more recent user mention, then more recent any mention
+    pool.sort((a, b) => {
+      if (b.totalScore !== a.totalScore) return b.totalScore - a.totalScore;
+      if (b.lastUserTurnIdx !== a.lastUserTurnIdx) return b.lastUserTurnIdx - a.lastUserTurnIdx;
+      return b.lastAnyTurnIdx - a.lastAnyTurnIdx;
+    });
+
+    // Plural pronouns ("they", "them", "their") naturally resolve to top active characters together
+    if (targetCategory === 'plural_character') {
+      const topChars = pool
+        .filter((c) => c.totalScore >= pool[0].totalScore * 0.6)
+        .slice(0, 3)
+        .map((c) => c.def.id);
+      return {
+        usedPriorContext: true,
+        effectiveQuery: `${trimmed} ${topChars.join(' ')}`,
+        resolvedEntities: topChars,
+        ambiguous: false,
+        referentCategory: targetCategory,
+      };
+    }
+
+    // Singular pronoun or specific location resolution: check for genuine ambiguity
+    const top1 = pool[0];
+    const top2 = pool[1];
+
+    const isSingularCategory =
+      targetCategory === 'male_character' ||
+      targetCategory === 'female_character' ||
+      targetCategory === 'location';
+
+    if (isSingularCategory && top2) {
+      const coForegroundedInSameLatestUserTurn =
+        top1.lastUserTurnIdx >= 0 &&
+        top1.lastUserTurnIdx === top2.lastUserTurnIdx;
+
+      const comparablySalientInRecentContext =
+        top2.totalScore >= top1.totalScore * 0.72 &&
+        (top2.userScore > 0 || (top1.userScore === 0 && top2.lastAnyTurnIdx === top1.lastAnyTurnIdx));
+
+      if (coForegroundedInSameLatestUserTurn || comparablySalientInRecentContext) {
+        const ambiguousCandidates = pool.filter(
+          (c) =>
+            (c.userScore > 0 || top1.userScore === 0) &&
+            ((top1.lastUserTurnIdx >= 0 && c.lastUserTurnIdx === top1.lastUserTurnIdx) ||
+              c.totalScore >= top1.totalScore * 0.72)
+        );
+        const candidateIds = ambiguousCandidates.slice(0, 4).map((c) => c.def.id);
+        const candidateNames = ambiguousCandidates.slice(0, 4).map((c) => c.def.displayName);
+        const categoryLabel =
+          targetCategory === 'male_character'
+            ? 'male character'
+            : targetCategory === 'female_character'
+              ? 'female character'
+              : 'location';
+
+        return {
+          usedPriorContext: false,
+          effectiveQuery: trimmed,
+          resolvedEntities: [],
+          ambiguous: true,
+          candidateReferents: candidateIds,
+          referentCategory: targetCategory,
+          clarificationNote: `Ambiguous referent: "${trimmed}" could refer to ${candidateNames.join(' or ')} (${categoryLabel}s in recent context). Please specify which one.`,
+        };
+      }
+    }
+
+    // For general 'any' queries ("Tell me more", "Why?"), prefer character/location over concept unless concept is primary
+    if (targetCategory === 'any') {
+      const nonConcepts = pool.filter((c) => c.def.category !== 'concept');
+      const chosen = nonConcepts.length > 0 ? nonConcepts[0] : top1;
+      return {
+        usedPriorContext: true,
+        effectiveQuery: `${trimmed} ${chosen.def.id}`,
+        resolvedEntities: [chosen.def.id],
+        ambiguous: false,
+        referentCategory: chosen.def.category,
+      };
+    }
+
+    // Single unambiguous singular character or location referent
     return {
       usedPriorContext: true,
-      effectiveQuery: `${trimmed} ${rankedEntities.join(' ')}`,
-      resolvedEntities: rankedEntities,
+      effectiveQuery: `${trimmed} ${top1.def.id}`,
+      resolvedEntities: [top1.def.id],
+      ambiguous: false,
+      referentCategory: targetCategory,
     };
   }
 

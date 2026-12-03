@@ -99,11 +99,11 @@ async function runPhase1() {
   });
   assert.strictEqual(turnA2.status, 201);
   assert.strictEqual(turnA2.json.contextApplied.usedPriorContext, true, 'Follow-up pronoun must trigger prior context');
-  assert.ok(
-    turnA2.json.contextApplied.resolvedEntities.some((e: string) => e.includes('vibhis')),
-    `Expected vibhisana in resolvedEntities, got: ${JSON.stringify(turnA2.json.contextApplied.resolvedEntities)}`
-  );
-  console.log('PASS: Follow-up context resolved:', turnA2.json.contextApplied.resolvedEntities);
+  assert.strictEqual(turnA2.json.contextApplied.ambiguous, false);
+  assert.deepStrictEqual(turnA2.json.contextApplied.resolvedEntities, ['vibhishana']);
+  assert.strictEqual(turnA2.json.contextApplied.effectiveQuery, 'Why did he seek refuge? vibhishana');
+  assert.strictEqual(turnA2.json.userMessage.content, 'Why did he seek refuge?', 'Original user query must be stored unchanged');
+  console.log('PASS [Task02]: Resolved "he" -> vibhishana; effectiveQuery:', turnA2.json.contextApplied.effectiveQuery);
 
   // 6. Test isolation in Conv B (different topic, must not see Vibhishana)
   const turnB1 = await api(`/api/conversations/${convBId}/messages`, {
@@ -119,12 +119,10 @@ async function runPhase1() {
   });
   assert.strictEqual(turnB2.status, 201);
   assert.strictEqual(turnB2.json.contextApplied.usedPriorContext, true);
+  assert.strictEqual(turnB2.json.contextApplied.ambiguous, false);
+  assert.deepStrictEqual(turnB2.json.contextApplied.resolvedEntities, ['jatayu']);
   assert.ok(
-    turnB2.json.contextApplied.resolvedEntities.includes('jatayu'),
-    `Expected jatayu in Conv B context, got: ${JSON.stringify(turnB2.json.contextApplied.resolvedEntities)}`
-  );
-  assert.ok(
-    !turnB2.json.contextApplied.resolvedEntities.some((e: string) => e.includes('vibhis')),
+    !turnB2.json.contextApplied.resolvedEntities.some((e: string) => e.includes('vibhish')),
     'Conv A context leaked into Conv B!'
   );
   console.log('PASS: Strict isolation between Conversation A and Conversation B verified');
@@ -135,19 +133,26 @@ async function runPhase1() {
     body: JSON.stringify({ content: 'What did Rama promise him?' }),
   });
   assert.strictEqual(turnA3.status, 201);
+  assert.strictEqual(turnA3.json.contextApplied.usedPriorContext, true);
+  assert.ok(
+    turnA3.json.contextApplied.resolvedEntities.includes('vibhishana'),
+    `Expected "him" to resolve to vibhishana even with Rama in query, got: ${JSON.stringify(turnA3.json.contextApplied)}`
+  );
   assert.strictEqual(turnA3.json.conversation.messages.length, 4, 'History must respect maxMessages=4 limit');
   console.log('PASS: Configurable message history limit enforced (4 messages retained)');
 
-  // 8. Reload Conversation A and verify chronological order
+  // 8. Reload Conversation A and verify chronological order + verbatim user message storage
   const reloadA = await api(`/api/conversations/${convAId}`);
   assert.strictEqual(reloadA.status, 200);
-  const msgs = reloadA.json.messages as Array<{ timestamp: string; conversationId: string }>;
+  const msgs = reloadA.json.messages as Array<{ role: string; content: string; timestamp: string; conversationId: string }>;
   assert.strictEqual(msgs.length, 4);
+  assert.strictEqual(msgs[0].role, 'user');
+  assert.strictEqual(msgs[0].content, 'Why did he seek refuge?');
   for (let i = 1; i < msgs.length; i++) {
     assert.ok(msgs[i].timestamp >= msgs[i - 1].timestamp, 'Messages must be chronological');
     assert.strictEqual(msgs[i].conversationId, convAId);
   }
-  console.log('PASS: Reloaded Conversation A in chronological order');
+  console.log('PASS: Reloaded Conversation A in chronological order with original user message preserved unchanged');
 
   // 9. Delete Conversation B and verify deletion
   const delB = await api(`/api/conversations/${convBId}`, { method: 'DELETE' });
@@ -157,6 +162,199 @@ async function runPhase1() {
   const getBAfterDel = await api(`/api/conversations/${convBId}`);
   assert.strictEqual(getBAfterDel.status, 404);
   console.log('PASS: Deleted Conversation B and verified 404 on reload');
+
+  // ============================================================================
+  // TASK 02 FOCUSED FOLLOW-UP UNDERSTANDING TESTS
+  // ============================================================================
+  console.log('\n=== TASK 02: Follow-up Question Understanding Tests ===');
+
+  // T2-1: Resolve "she" after a conversation about Sita
+  const convSita = await api('/api/conversations', {
+    method: 'POST',
+    body: JSON.stringify({ title: 'Task02 Sita Check' }),
+  });
+  assert.strictEqual(convSita.status, 201);
+  const convSitaId = convSita.json.id as string;
+
+  await api(`/api/conversations/${convSitaId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content: 'Tell me about Sita in Ashokavatika.' }),
+  });
+  const sitaFollowUp = await api(`/api/conversations/${convSitaId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content: 'Where was she kept?' }),
+  });
+  assert.strictEqual(sitaFollowUp.status, 201);
+  assert.strictEqual(sitaFollowUp.json.contextApplied.usedPriorContext, true);
+  assert.strictEqual(sitaFollowUp.json.contextApplied.ambiguous, false);
+  assert.deepStrictEqual(sitaFollowUp.json.contextApplied.resolvedEntities, ['sita']);
+  assert.strictEqual(sitaFollowUp.json.contextApplied.effectiveQuery, 'Where was she kept? sita');
+  assert.strictEqual(sitaFollowUp.json.userMessage.content, 'Where was she kept?');
+  console.log('PASS [Task02-1]: "she" resolved to sita ->', sitaFollowUp.json.contextApplied.effectiveQuery);
+
+  // T2-2: Resolve a follow-up involving a previously discussed location
+  const convLoc = await api('/api/conversations', {
+    method: 'POST',
+    body: JSON.stringify({ title: 'Task02 Location Check' }),
+  });
+  assert.strictEqual(convLoc.status, 201);
+  const convLocId = convLoc.json.id as string;
+
+  await api(`/api/conversations/${convLocId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content: 'Describe Panchavati.' }),
+  });
+  const locFollowUp = await api(`/api/conversations/${convLocId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content: 'What happened there?' }),
+  });
+  assert.strictEqual(locFollowUp.status, 201);
+  assert.strictEqual(locFollowUp.json.contextApplied.usedPriorContext, true);
+  assert.strictEqual(locFollowUp.json.contextApplied.ambiguous, false);
+  assert.deepStrictEqual(locFollowUp.json.contextApplied.resolvedEntities, ['panchavati']);
+  assert.strictEqual(locFollowUp.json.contextApplied.effectiveQuery, 'What happened there? panchavati');
+  console.log('PASS [Task02-2]: "there" resolved to panchavati ->', locFollowUp.json.contextApplied.effectiveQuery);
+
+  // T2-3: Detect ambiguity when multiple characters are equally plausible
+  const convAmb = await api('/api/conversations', {
+    method: 'POST',
+    body: JSON.stringify({ title: 'Task02 Ambiguity Check' }),
+  });
+  assert.strictEqual(convAmb.status, 201);
+  const convAmbId = convAmb.json.id as string;
+
+  await api(`/api/conversations/${convAmbId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content: "Explain Rama and Lakshmana's journey." }),
+  });
+  const ambFollowUp = await api(`/api/conversations/${convAmbId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content: 'What did he say?' }),
+  });
+  assert.strictEqual(ambFollowUp.status, 201);
+  assert.strictEqual(ambFollowUp.json.contextApplied.usedPriorContext, false, 'Ambiguous referent must not guess');
+  assert.strictEqual(ambFollowUp.json.contextApplied.ambiguous, true, 'Ambiguity status must be true');
+  assert.ok(
+    ambFollowUp.json.contextApplied.candidateReferents?.includes('rama') &&
+      ambFollowUp.json.contextApplied.candidateReferents?.includes('lakshmana'),
+    `Expected rama and lakshmana in candidateReferents, got: ${JSON.stringify(ambFollowUp.json.contextApplied)}`
+  );
+  assert.strictEqual(ambFollowUp.json.contextApplied.effectiveQuery, 'What did he say?');
+  assert.strictEqual(ambFollowUp.json.userMessage.content, 'What did he say?');
+  console.log('PASS [Task02-3]: Ambiguity detected cleanly for "What did he say?" ->', ambFollowUp.json.contextApplied.candidateReferents);
+
+  // T2-4: Avoid adding irrelevant ordinary words to a query
+  const convClean = await api('/api/conversations', {
+    method: 'POST',
+    body: JSON.stringify({ title: 'Task02 Ordinary Words Check' }),
+  });
+  assert.strictEqual(convClean.status, 201);
+  const convCleanId = convClean.json.id as string;
+
+  await api(`/api/conversations/${convCleanId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({
+      content: 'Please share wonderful detailed scholarly commentary on courageous Hanuman.',
+    }),
+  });
+  const cleanFollowUp = await api(`/api/conversations/${convCleanId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content: 'Why did he leap across the ocean?' }),
+  });
+  assert.strictEqual(cleanFollowUp.status, 201);
+  assert.strictEqual(cleanFollowUp.json.contextApplied.usedPriorContext, true);
+  assert.deepStrictEqual(cleanFollowUp.json.contextApplied.resolvedEntities, ['hanuman']);
+  assert.strictEqual(
+    cleanFollowUp.json.contextApplied.effectiveQuery,
+    'Why did he leap across the ocean? hanuman'
+  );
+  for (const ordinaryWord of ['please', 'share', 'wonderful', 'detailed', 'scholarly', 'commentary', 'courageous']) {
+    assert.ok(
+      !cleanFollowUp.json.contextApplied.effectiveQuery.toLowerCase().includes(ordinaryWord),
+      `Ordinary word "${ordinaryWord}" leaked into effectiveQuery`
+    );
+  }
+  console.log('PASS [Task02-4]: No ordinary words appended ->', cleanFollowUp.json.contextApplied.effectiveQuery);
+
+  // T2-5: Avoid carrying context into a clearly unrelated topic (both out-of-domain & standalone non-anaphoric)
+  const unrelatedOutDomain = await api(`/api/conversations/${convCleanId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content: 'What is the weather forecast today?' }),
+  });
+  assert.strictEqual(unrelatedOutDomain.status, 201);
+  assert.strictEqual(unrelatedOutDomain.json.contextApplied.usedPriorContext, false);
+  assert.strictEqual(unrelatedOutDomain.json.contextApplied.ambiguous, false);
+  assert.strictEqual(
+    unrelatedOutDomain.json.contextApplied.effectiveQuery,
+    'What is the weather forecast today?'
+  );
+  assert.strictEqual(unrelatedOutDomain.json.scholarlyResponse.inScope, false);
+
+  const unrelatedStandalone = await api(`/api/conversations/${convCleanId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content: 'What is the capital of France?' }),
+  });
+  assert.strictEqual(unrelatedStandalone.status, 201);
+  assert.strictEqual(unrelatedStandalone.json.contextApplied.usedPriorContext, false);
+  assert.strictEqual(
+    unrelatedStandalone.json.contextApplied.effectiveQuery,
+    'What is the capital of France?'
+  );
+  console.log('PASS [Task02-5]: Unrelated topics did not inherit prior Ramayana context');
+
+  // T2-6: Confirm conversations remain isolated (e.g., Sita conv vs Kaikeyi conv) and original user messages stored unchanged
+  const convKaikeyi = await api('/api/conversations', {
+    method: 'POST',
+    body: JSON.stringify({ title: 'Task02 Isolation Kaikeyi' }),
+  });
+  assert.strictEqual(convKaikeyi.status, 201);
+  const convKaikeyiId = convKaikeyi.json.id as string;
+
+  await api(`/api/conversations/${convKaikeyiId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content: 'Tell me about Kaikeyi.' }),
+  });
+  const kaikeyiFollowUp = await api(`/api/conversations/${convKaikeyiId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content: 'Why did she ask for two boons?' }),
+  });
+  assert.strictEqual(kaikeyiFollowUp.status, 201);
+  assert.strictEqual(kaikeyiFollowUp.json.contextApplied.usedPriorContext, true);
+  assert.deepStrictEqual(kaikeyiFollowUp.json.contextApplied.resolvedEntities, ['kaikeyi']);
+  assert.ok(!kaikeyiFollowUp.json.contextApplied.resolvedEntities.includes('sita'));
+
+  // Re-ask "she" inside convSita — must still resolve only to sita, never kaikeyi
+  const sitaSecondFollowUp = await api(`/api/conversations/${convSitaId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content: 'Why was she sorrowful?' }),
+  });
+  assert.strictEqual(sitaSecondFollowUp.status, 201);
+  assert.strictEqual(sitaSecondFollowUp.json.contextApplied.usedPriorContext, true);
+  assert.deepStrictEqual(sitaSecondFollowUp.json.contextApplied.resolvedEntities, ['sita']);
+  assert.ok(!sitaSecondFollowUp.json.contextApplied.resolvedEntities.includes('kaikeyi'));
+
+  const sitaReload = await api(`/api/conversations/${convSitaId}`);
+  const ambReload = await api(`/api/conversations/${convAmbId}`);
+  assert.strictEqual(sitaReload.status, 200);
+  assert.strictEqual(ambReload.status, 200);
+  const sitaUserMsgs = sitaReload.json.messages
+    .filter((m: { role: string }) => m.role === 'user')
+    .map((m: { content: string }) => m.content);
+  assert.deepStrictEqual(sitaUserMsgs, [
+    'Tell me about Sita in Ashokavatika.',
+    'Where was she kept?',
+    'Why was she sorrowful?',
+  ]);
+  const ambUserLast = ambReload.json.messages.filter((m: { role: string }) => m.role === 'user').pop();
+  assert.strictEqual(ambUserLast.content, 'What did he say?');
+  console.log('PASS [Task02-6]: Conversations isolated (Sita vs Kaikeyi) and original user messages stored unchanged');
+
+  // Clean up Task 02 temporary test conversations
+  await api(`/api/conversations/${convSitaId}`, { method: 'DELETE' });
+  await api(`/api/conversations/${convLocId}`, { method: 'DELETE' });
+  await api(`/api/conversations/${convAmbId}`, { method: 'DELETE' });
+  await api(`/api/conversations/${convCleanId}`, { method: 'DELETE' });
+  await api(`/api/conversations/${convKaikeyiId}`, { method: 'DELETE' });
 
   // Emit convAId so Phase 2 (after server restart) can verify persistence across restart!
   console.log(`PERSIST_CHECK_ID=${convAId}`);
