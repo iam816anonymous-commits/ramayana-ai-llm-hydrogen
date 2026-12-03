@@ -645,12 +645,14 @@ export interface ConversationManagerOptions {
   storageDir: string;
   defaultMaxMessages?: number;
   contextWindowMessages?: number;
+  verifyVerseId?: (verseId: string) => boolean;
 }
 
 export class ConversationManager {
   private readonly conversationsDir: string;
   private readonly defaultMaxMessages: number;
   private readonly contextWindowMessages: number;
+  private readonly verifyVerseId?: (verseId: string) => boolean;
   /**
    * In-memory FIFO promise chains keyed by conversation ID.
    * NOTE: Protects read-modify-write sequences within a single server process only;
@@ -664,6 +666,7 @@ export class ConversationManager {
     const configuredMax = options.defaultMaxMessages ?? (Number.isFinite(envMax) ? envMax : 40);
     this.defaultMaxMessages = Math.max(2, Math.min(200, Math.floor(configuredMax)));
     this.contextWindowMessages = Math.max(2, Math.min(20, options.contextWindowMessages ?? 6));
+    this.verifyVerseId = options.verifyVerseId;
     fs.mkdirSync(this.conversationsDir, { recursive: true });
   }
 
@@ -1085,6 +1088,120 @@ export class ConversationManager {
     };
   }
 
+  private analyzeTurnShift(
+    queryText: string,
+    prevMsg?: ConversationMessage
+  ): {
+    trimmed: string;
+    surfaceWords: string[];
+    currentEntities: EntityDefinition[];
+    currentEntityIds: Set<string>;
+    currentHasExplicitCitation: boolean;
+    hasOutOfDomainTerm: boolean;
+    isClarificationReply: boolean;
+    hasAnaphora: boolean;
+    hasObjectOnlyPronoun: boolean;
+    targetCategory: ReferentCategory;
+    isElliptical: boolean;
+    sequenceHint: 'next_verse' | 'subsequent_narrative' | undefined;
+    isTopicBoundary: boolean;
+  } {
+    const trimmed = queryText.trim();
+    const surfaceWords = stripDiacriticsLower(trimmed).split(/\s+/).filter(Boolean);
+    const canonWords = toPhoneticCanonical(trimmed).split(/\s+/).filter(Boolean);
+
+    const currentEntities = extractCanonicalEntities(trimmed);
+    const currentEntityIds = new Set(currentEntities.map((e) => e.id));
+    const currentHasExplicitCitation = /\b[1-7]\s*[.\-:]\s*\d{1,3}\s*[.\-:]\s*\d{1,3}\b/.test(trimmed);
+
+    const hasOutOfDomainTerm =
+      surfaceWords.some((w) => OUT_OF_DOMAIN_GUARD.has(w)) ||
+      canonWords.some((w) => OUT_OF_DOMAIN_GUARD.has(w));
+
+    const isClarificationReply = Boolean(
+      prevMsg?.role === 'assistant' &&
+        prevMsg.kind === 'clarification' &&
+        prevMsg.clarification?.originalQuery &&
+        currentEntities.length === 1 &&
+        surfaceWords.length <= 4
+    );
+
+    const { hasAnaphora, hasObjectOnlyPronoun, targetCategory, isElliptical } =
+      this.detectTargetReferentCategory(surfaceWords, trimmed);
+    const sequenceHint = detectSequenceHint(trimmed);
+
+    const hasMatchingCurrentEntity =
+      targetCategory === 'male_character'
+        ? currentEntities.some((e) => e.category === 'male_character')
+        : targetCategory === 'female_character'
+          ? currentEntities.some((e) => e.category === 'female_character')
+          : targetCategory === 'location'
+            ? currentEntities.some((e) => e.category === 'location')
+            : currentEntities.length > 0;
+
+    const earliestPronounIdx = hasAnaphora
+      ? findEarliestActivePronounWordIndex(surfaceWords, targetCategory)
+      : -1;
+    const earliestEntityIdx = hasMatchingCurrentEntity
+      ? findEarliestMatchingEntityWordIndex(surfaceWords, targetCategory)
+      : -1;
+
+    const pronounPrecedesNewEntity =
+      earliestPronounIdx >= 0 &&
+      earliestEntityIdx >= 0 &&
+      earliestPronounIdx < earliestEntityIdx;
+
+    const currentSatisfiesTarget =
+      !hasObjectOnlyPronoun &&
+      !pronounPrecedesNewEntity &&
+      hasMatchingCurrentEntity;
+
+    const isTopicBoundary =
+      !isClarificationReply &&
+      ((hasOutOfDomainTerm && currentEntities.length === 0) ||
+        currentHasExplicitCitation ||
+        (currentEntities.length > 0 && (!hasAnaphora || currentSatisfiesTarget)) ||
+        (!hasAnaphora && !isElliptical && !sequenceHint));
+
+    return {
+      trimmed,
+      surfaceWords,
+      currentEntities,
+      currentEntityIds,
+      currentHasExplicitCitation,
+      hasOutOfDomainTerm,
+      isClarificationReply,
+      hasAnaphora,
+      hasObjectOnlyPronoun,
+      targetCategory,
+      isElliptical,
+      sequenceHint,
+      isTopicBoundary,
+    };
+  }
+
+  /**
+   * Finds the start index of the active conversational topic within `recent`
+   * by locating the latest explicit topic shift, standalone query, or explicit citation.
+   * Historical messages before this boundary remain persisted/displayed but do not
+   * leak into retrieval context for follow-ups of the newer topic.
+   */
+  private findActiveTopicStartIndex(recent: ConversationMessage[]): number {
+    let activeStart = 0;
+    for (let i = 1; i < recent.length; i++) {
+      const msg = recent[i];
+      if (msg.role !== 'user' || typeof msg.content !== 'string' || !msg.content.trim()) {
+        continue;
+      }
+      const prevMsg = i > 0 ? recent[i - 1] : undefined;
+      const analysis = this.analyzeTurnShift(msg.content, prevMsg);
+      if (analysis.isTopicBoundary) {
+        activeStart = i;
+      }
+    }
+    return activeStart;
+  }
+
   private buildEmptyRetrievalContext(isTopicShift: boolean): RetrievalContext {
     return {
       isFollowUp: false,
@@ -1117,7 +1234,11 @@ export class ConversationManager {
     const citedVerseIds: string[] = [];
     const seenVerses = new Set<string>();
 
-    // Walk backward from the most recent in-scope non-clarification assistant response
+    // Prefer the latest relevant in-scope assistant response within the active topic slice,
+    // only supplementing from earlier same-topic responses in the same Kanda when < 4 citations.
+    let anchorKandaNumber: number | null = null;
+    let foundLatestRelevantAssistant = false;
+
     for (let i = recent.length - 1; i >= 0; i--) {
       const msg = recent[i];
       if (
@@ -1132,23 +1253,42 @@ export class ConversationManager {
         ? msg.scholarlyResponse.citations.slice(0, 4)
         : [];
 
+      const isLatestAssistant = !foundLatestRelevantAssistant;
+      if (citations.length > 0) {
+        foundLatestRelevantAssistant = true;
+      }
+
       for (const cite of citations) {
         const shloka = cite?.shloka;
         if (!shloka || typeof shloka !== 'object') continue;
 
-        if (typeof shloka.id === 'string') {
-          const cleanId = shloka.id.trim();
-          if (cleanId && !seenVerses.has(cleanId) && citedVerseIds.length < 4) {
-            seenVerses.add(cleanId);
-            citedVerseIds.push(cleanId);
-          }
+        const cleanId = typeof shloka.id === 'string' ? shloka.id.trim() : '';
+        if (!cleanId) continue;
+        if (this.verifyVerseId && !this.verifyVerseId(cleanId)) {
+          continue;
         }
 
         const kNum = Number(shloka.kandaNumber);
         const sNum = Number(shloka.sarga);
         const kId = shloka.kandaId;
+        const hasValidKanda = Number.isInteger(kNum) && kNum >= 1 && kNum <= 7;
 
-        if (Number.isInteger(kNum) && kNum >= 1 && kNum <= 7 && !seenKandas.has(kNum) && kandaNumbers.length < 2) {
+        if (isLatestAssistant && anchorKandaNumber === null && hasValidKanda) {
+          anchorKandaNumber = kNum;
+        }
+
+        // When supplementing from an earlier assistant turn in the same topic slice,
+        // require same Kanda alignment so unrelated older passages are never aggregated.
+        if (!isLatestAssistant && anchorKandaNumber !== null && hasValidKanda && kNum !== anchorKandaNumber) {
+          continue;
+        }
+
+        if (!seenVerses.has(cleanId) && citedVerseIds.length < 4) {
+          seenVerses.add(cleanId);
+          citedVerseIds.push(cleanId);
+        }
+
+        if (hasValidKanda && !seenKandas.has(kNum) && kandaNumbers.length < 2) {
           seenKandas.add(kNum);
           kandaNumbers.push(kNum);
         }
@@ -1156,9 +1296,7 @@ export class ConversationManager {
         if (
           typeof kId === 'string' &&
           VALID_KANDA_IDS.has(kId as KandaId) &&
-          Number.isInteger(kNum) &&
-          kNum >= 1 &&
-          kNum <= 7 &&
+          hasValidKanda &&
           Number.isInteger(sNum) &&
           sNum >= 1
         ) {
@@ -1172,6 +1310,10 @@ export class ConversationManager {
             });
           }
         }
+      }
+
+      if (citedVerseIds.length >= 4) {
+        break;
       }
     }
 
@@ -1202,7 +1344,8 @@ export class ConversationManager {
 
   /**
    * Resolves follow-up pronouns and elliptical queries against this conversation's
-   * recent history only (never across conversations) without modifying retrieval internals.
+   * active topic history only (never across conversations or across prior topic shifts)
+   * without modifying retrieval internals.
    */
   public resolveConversationalContext(
     conversation: ConversationRecord,
@@ -1219,19 +1362,15 @@ export class ConversationManager {
       };
     }
 
-    const surfaceWords = stripDiacriticsLower(trimmed).split(/\s+/).filter(Boolean);
-    const canonWords = toPhoneticCanonical(trimmed).split(/\s+/).filter(Boolean);
+    const recent = conversation.messages.slice(-this.contextWindowMessages);
+    const activeTopicStartIdx = this.findActiveTopicStartIndex(recent);
+    const activeTopicMessages = recent.slice(activeTopicStartIdx);
+    const lastMsg = conversation.messages[conversation.messages.length - 1];
 
-    const currentEntities = extractCanonicalEntities(trimmed);
-    const currentEntityIds = new Set(currentEntities.map((e) => e.id));
-    const currentHasExplicitCitation = /\b[1-7]\s*[.\-:]\s*\d{1,3}\s*[.\-:]\s*\d{1,3}\b/.test(trimmed);
-
-    const hasOutOfDomainTerm =
-      surfaceWords.some((w) => OUT_OF_DOMAIN_GUARD.has(w)) ||
-      canonWords.some((w) => OUT_OF_DOMAIN_GUARD.has(w));
+    const turn = this.analyzeTurnShift(trimmed, lastMsg);
 
     // Never inject prior Ramayana context onto out-of-domain questions or explicit verse citations
-    if ((hasOutOfDomainTerm && currentEntities.length === 0) || currentHasExplicitCitation) {
+    if ((turn.hasOutOfDomainTerm && turn.currentEntities.length === 0) || turn.currentHasExplicitCitation) {
       return {
         usedPriorContext: false,
         effectiveQuery: trimmed,
@@ -1241,20 +1380,11 @@ export class ConversationManager {
       };
     }
 
-    const recent = conversation.messages.slice(-this.contextWindowMessages);
-
     // If the immediately preceding turn was a clarification prompt and the user replies briefly
     // with one of the candidate names (e.g., "Rama" or "I meant Rama"), combine it with the
     // original ambiguous question so the scholarly engine answers the full intended inquiry.
-    const lastMsg = conversation.messages[conversation.messages.length - 1];
-    if (
-      lastMsg?.role === 'assistant' &&
-      lastMsg.kind === 'clarification' &&
-      lastMsg.clarification?.originalQuery &&
-      currentEntities.length === 1 &&
-      surfaceWords.length <= 4
-    ) {
-      const chosen = currentEntities[0];
+    if (turn.isClarificationReply && lastMsg?.clarification?.originalQuery) {
+      const chosen = turn.currentEntities[0];
       const orig = lastMsg.clarification.originalQuery.trim();
       if (orig) {
         const resolved = [chosen.id];
@@ -1265,7 +1395,7 @@ export class ConversationManager {
           ambiguous: false,
           referentCategory: chosen.category,
           retrievalContext: this.buildFollowUpRetrievalContext({
-            recent,
+            recent: activeTopicMessages,
             resolvedEntities: resolved,
             topicSummary: `Clarified inquiry regarding ${chosen.displayName}`,
           }),
@@ -1273,40 +1403,7 @@ export class ConversationManager {
       }
     }
 
-    const { hasAnaphora, hasObjectOnlyPronoun, targetCategory, isElliptical } =
-      this.detectTargetReferentCategory(surfaceWords, trimmed);
-    const sequenceHint = detectSequenceHint(trimmed);
-
-    // If the user explicitly introduced a new Ramayana entity matching the target category, check
-    // positional order: if an active pronoun appears BEFORE the newly named entity (e.g.,
-    // "What did he do after Rama refused to return?"), the pronoun still points to prior history!
-    const hasMatchingCurrentEntity =
-      targetCategory === 'male_character'
-        ? currentEntities.some((e) => e.category === 'male_character')
-        : targetCategory === 'female_character'
-          ? currentEntities.some((e) => e.category === 'female_character')
-          : targetCategory === 'location'
-            ? currentEntities.some((e) => e.category === 'location')
-            : currentEntities.length > 0;
-
-    const earliestPronounIdx = hasAnaphora
-      ? findEarliestActivePronounWordIndex(surfaceWords, targetCategory)
-      : -1;
-    const earliestEntityIdx = hasMatchingCurrentEntity
-      ? findEarliestMatchingEntityWordIndex(surfaceWords, targetCategory)
-      : -1;
-
-    const pronounPrecedesNewEntity =
-      earliestPronounIdx >= 0 &&
-      earliestEntityIdx >= 0 &&
-      earliestPronounIdx < earliestEntityIdx;
-
-    const currentSatisfiesTarget =
-      !hasObjectOnlyPronoun &&
-      !pronounPrecedesNewEntity &&
-      hasMatchingCurrentEntity;
-
-    if (currentEntities.length > 0 && (!hasAnaphora || currentSatisfiesTarget)) {
+    if (turn.isTopicBoundary) {
       return {
         usedPriorContext: false,
         effectiveQuery: trimmed,
@@ -1316,17 +1413,9 @@ export class ConversationManager {
       };
     }
 
-    if (!hasAnaphora && !isElliptical && !sequenceHint) {
-      return {
-        usedPriorContext: false,
-        effectiveQuery: trimmed,
-        resolvedEntities: [],
-        ambiguous: false,
-        retrievalContext: this.buildEmptyRetrievalContext(true),
-      };
-    }
+    const { currentEntityIds, targetCategory, sequenceHint } = turn;
 
-    // Inspect only the recent context window from THIS conversation
+    // Inspect only the active topic slice within THIS conversation
     interface ScoredCandidate {
       def: EntityDefinition;
       totalScore: number;
@@ -1363,8 +1452,8 @@ export class ConversationManager {
     let lastCitedVerseId: string | null = null;
     let hadInScopeTurn = false;
 
-    for (let i = 0; i < recent.length; i++) {
-      const msg = recent[i];
+    for (let i = 0; i < activeTopicMessages.length; i++) {
+      const msg = activeTopicMessages[i];
       const recencyWeight = i + 1;
 
       if (msg.role === 'user') {
@@ -1417,8 +1506,11 @@ export class ConversationManager {
 
         const topCite = citations[0]?.shloka;
         if (topCite && typeof topCite.id === 'string' && topCite.id.trim()) {
-          lastCitedKanda = typeof topCite.kandaName === 'string' ? topCite.kandaName : null;
-          lastCitedVerseId = topCite.id.trim();
+          const cleanId = topCite.id.trim();
+          if (!this.verifyVerseId || this.verifyVerseId(cleanId)) {
+            lastCitedKanda = typeof topCite.kandaName === 'string' ? topCite.kandaName : null;
+            lastCitedVerseId = cleanId;
+          }
         }
       }
     }
@@ -1436,7 +1528,7 @@ export class ConversationManager {
     // Handle explicit next-verse requests via verified retrieval context hints (never fabricate IDs)
     if (sequenceHint === 'next_verse') {
       const retrievalContext = this.buildFollowUpRetrievalContext({
-        recent,
+        recent: activeTopicMessages,
         resolvedEntities: lastCitedVerseId ? [lastCitedVerseId] : [],
         sequenceHint: 'next_verse',
         topicSummary: lastCitedVerseId
@@ -1475,7 +1567,7 @@ export class ConversationManager {
         referentCategory: targetCategory,
         retrievalContext: sequenceHint === 'subsequent_narrative' && lastCitedVerseId
           ? this.buildFollowUpRetrievalContext({
-              recent,
+              recent: activeTopicMessages,
               resolvedEntities: [],
               sequenceHint: 'subsequent_narrative',
             })
@@ -1503,7 +1595,7 @@ export class ConversationManager {
         ambiguous: false,
         referentCategory: targetCategory,
         retrievalContext: this.buildFollowUpRetrievalContext({
-          recent,
+          recent: activeTopicMessages,
           resolvedEntities: topChars,
           sequenceHint,
         }),
@@ -1582,7 +1674,7 @@ export class ConversationManager {
         ambiguous: false,
         referentCategory: chosen.def.category,
         retrievalContext: this.buildFollowUpRetrievalContext({
-          recent,
+          recent: activeTopicMessages,
           resolvedEntities: finalResolved,
           sequenceHint,
         }),
@@ -1598,7 +1690,7 @@ export class ConversationManager {
       ambiguous: false,
       referentCategory: targetCategory,
       retrievalContext: this.buildFollowUpRetrievalContext({
-        recent,
+        recent: activeTopicMessages,
         resolvedEntities: resolved,
         sequenceHint,
       }),

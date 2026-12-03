@@ -33,6 +33,7 @@ async function startServer() {
 
   const conversationManager = new ConversationManager({
     storageDir: path.join(dataDir, 'conversations'),
+    verifyVerseId: (verseId) => Boolean(ramayanaEngine.getVerseById(verseId)),
   });
 
   // --- Shared Route Handlers ---

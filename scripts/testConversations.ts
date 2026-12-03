@@ -887,6 +887,212 @@ async function runPhase1() {
     api(`/api/conversations/${convStandaloneId}`, { method: 'DELETE' }),
   ]);
 
+  // ============================================================================
+  // TASK 05.1: TOPIC-BOUNDARY CITATION SCOPING & NON-LEAKAGE TESTS
+  // ============================================================================
+  console.log('\n=== TASK 05.1: Topic Boundary Citation Isolation Tests ===');
+
+  // T5.1-1: Hanuman/Lanka -> Bharata's sandals -> "Why did he do that?" (no Hanuman citations/entities)
+  const convT51A = await api('/api/conversations', {
+    method: 'POST',
+    body: JSON.stringify({ title: 'Task05.1 Topic Boundary He' }),
+  });
+  assert.strictEqual(convT51A.status, 201);
+  const convT51AId = convT51A.json.id as string;
+
+  const t51aTurn1 = await api(`/api/conversations/${convT51AId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content: "Explain Hanuman's journey to Lanka." }),
+  });
+  assert.strictEqual(t51aTurn1.status, 201);
+  const hanumanVerseIds = new Set<string>(
+    (t51aTurn1.json.scholarlyResponse.citations || []).map(
+      (c: { shloka: { id: string } }) => c.shloka.id
+    )
+  );
+
+  const t51aTurn2 = await api(`/api/conversations/${convT51AId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content: "What is the significance of Bharata's sandals?" }),
+  });
+  assert.strictEqual(t51aTurn2.status, 201);
+  assert.strictEqual(t51aTurn2.json.contextApplied.retrievalContext?.isTopicShift, true);
+
+  const t51aTurn3 = await api(`/api/conversations/${convT51AId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content: 'Why did he do that?' }),
+  });
+  assert.strictEqual(t51aTurn3.status, 201);
+  assert.strictEqual(t51aTurn3.json.needsClarification, false);
+  assert.strictEqual(t51aTurn3.json.contextApplied.usedPriorContext, true);
+  assert.deepStrictEqual(t51aTurn3.json.contextApplied.resolvedEntities, ['bharata']);
+  const ctxA3 = t51aTurn3.json.contextApplied.retrievalContext;
+  assert.strictEqual(ctxA3?.isFollowUp, true);
+  assert.strictEqual(ctxA3?.isTopicShift, false);
+  assert.ok(
+    !ctxA3?.kandaNumbers?.includes(5),
+    `Expected no Sundara Kanda (5) in kandaNumbers after topic shift, got ${JSON.stringify(ctxA3?.kandaNumbers)}`
+  );
+  assert.ok(
+    !ctxA3?.sargaRefs?.some((s: { kandaNumber: number }) => s.kandaNumber === 5),
+    `Expected no Sundara sargaRefs after topic shift, got ${JSON.stringify(ctxA3?.sargaRefs)}`
+  );
+  assert.ok(
+    !ctxA3?.citedVerseIds?.some((id: string) => hanumanVerseIds.has(id) || id.startsWith('5.')),
+    `Hanuman citations leaked into Bharata follow-up: ${JSON.stringify(ctxA3?.citedVerseIds)}`
+  );
+  assert.ok(
+    !ctxA3?.recentUserQuestions?.some((q: string) => q.toLowerCase().includes('hanuman')),
+    'Older topic user question leaked into active topic recentUserQuestions'
+  );
+  await verifyAllCitationsExist(t51aTurn3.json.scholarlyResponse.citations, 'T5.1-1 Turn3');
+  assert.ok(
+    !t51aTurn3.json.scholarlyResponse.citations.some(
+      (c: { shloka: { kandaNumber: number; id: string } }) =>
+        c.shloka.kandaNumber === 5 || hanumanVerseIds.has(c.shloka.id)
+    ),
+    'Sundara/Hanuman citations leaked into scholarly response for "Why did he do that?"'
+  );
+  console.log('PASS [Task05.1-1]: "Why did he do that?" after topic shift used Bharata scope with zero Hanuman leakage');
+
+  // T5.1-2: Hanuman/Lanka -> Bharata's sandals -> "What happened next?" uses Bharata's current topic evidence
+  const convT51B = await api('/api/conversations', {
+    method: 'POST',
+    body: JSON.stringify({ title: 'Task05.1 Topic Boundary Next' }),
+  });
+  assert.strictEqual(convT51B.status, 201);
+  const convT51BId = convT51B.json.id as string;
+
+  await api(`/api/conversations/${convT51BId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content: "Explain Hanuman's journey to Lanka." }),
+  });
+  await api(`/api/conversations/${convT51BId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content: "What is the significance of Bharata's sandals?" }),
+  });
+  const t51bTurn3 = await api(`/api/conversations/${convT51BId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content: 'What happened next?' }),
+  });
+  assert.strictEqual(t51bTurn3.status, 201);
+  assert.strictEqual(t51bTurn3.json.contextApplied.usedPriorContext, true);
+  assert.ok(
+    t51bTurn3.json.contextApplied.resolvedEntities.includes('bharata'),
+    `Expected bharata in resolvedEntities, got ${JSON.stringify(t51bTurn3.json.contextApplied.resolvedEntities)}`
+  );
+  const ctxB3 = t51bTurn3.json.contextApplied.retrievalContext;
+  assert.strictEqual(ctxB3?.sequenceHint, 'subsequent_narrative');
+  assert.deepStrictEqual(ctxB3?.kandaNumbers, [2], 'Expected only Ayodhya Kanda (2) in context');
+  assert.ok(
+    ctxB3?.citedVerseIds?.every((id: string) => id.startsWith('2.')),
+    `Expected only Ayodhya citations in retrievalContext, got ${JSON.stringify(ctxB3?.citedVerseIds)}`
+  );
+  await verifyAllCitationsExist(t51bTurn3.json.scholarlyResponse.citations, 'T5.1-2 Turn3');
+  assert.strictEqual(
+    t51bTurn3.json.scholarlyResponse.citations[0].shloka.kandaNumber,
+    2,
+    'Expected Ayodhya Kanda (2) sequel for Bharata topic'
+  );
+  console.log('PASS [Task05.1-2]: "What happened next?" used Bharata Ayodhya evidence with zero Hanuman leakage');
+
+  // T5.1-3: Sparse new topic (only 2 citations from "Explain 2.112.21") after Hanuman/Lanka must NOT pad from Hanuman citations
+  const convT51Sparse = await api('/api/conversations', {
+    method: 'POST',
+    body: JSON.stringify({ title: 'Task05.1 Sparse New Topic' }),
+  });
+  assert.strictEqual(convT51Sparse.status, 201);
+  const convT51SparseId = convT51Sparse.json.id as string;
+
+  await api(`/api/conversations/${convT51SparseId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content: "Explain Hanuman's journey to Lanka." }),
+  });
+  const sparseShift = await api(`/api/conversations/${convT51SparseId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content: 'Explain 2.112.21' }),
+  });
+  assert.strictEqual(sparseShift.status, 201);
+  assert.strictEqual(sparseShift.json.scholarlyResponse.citations.length, 2);
+
+  const sparseFollowUp = await api(`/api/conversations/${convT51SparseId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content: 'What happened immediately after that?' }),
+  });
+  assert.strictEqual(sparseFollowUp.status, 201);
+  const ctxSparse = sparseFollowUp.json.contextApplied.retrievalContext;
+  assert.deepStrictEqual(
+    ctxSparse?.citedVerseIds,
+    ['2.112.21', '2.112.22'],
+    'Must not backfill <4 citedVerseIds across prior topic boundary'
+  );
+  assert.deepStrictEqual(ctxSparse?.kandaNumbers, [2]);
+  await verifyAllCitationsExist(sparseFollowUp.json.scholarlyResponse.citations, 'T5.1-3');
+  console.log('PASS [Task05.1-3]: Sparse new topic (2 citations) did not pad with pre-shift Hanuman citations');
+
+  // T5.1-4: Multiple follow-ups within one topic retain multiple same-topic citations & preserve original records
+  const convT51Multi = await api('/api/conversations', {
+    method: 'POST',
+    body: JSON.stringify({ title: 'Task05.1 Multi Followup Same Topic' }),
+  });
+  assert.strictEqual(convT51Multi.status, 201);
+  const convT51MultiId = convT51Multi.json.id as string;
+
+  await api(`/api/conversations/${convT51MultiId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content: 'Tell me about Bharata.' }),
+  });
+  const multi2 = await api(`/api/conversations/${convT51MultiId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content: 'Why did he go to Chitrakuta?' }),
+  });
+  assert.strictEqual(multi2.status, 201);
+  assert.deepStrictEqual(multi2.json.contextApplied.resolvedEntities, ['bharata']);
+
+  const multi3 = await api(`/api/conversations/${convT51MultiId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content: 'What did he do at Nandigrama?' }),
+  });
+  assert.strictEqual(multi3.status, 201);
+  assert.deepStrictEqual(multi3.json.contextApplied.resolvedEntities, ['bharata']);
+
+  const multi4 = await api(`/api/conversations/${convT51MultiId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content: 'Why did he rule from there?' }),
+  });
+  assert.strictEqual(multi4.status, 201);
+  const ctxMulti4 = multi4.json.contextApplied.retrievalContext;
+  assert.ok(
+    (ctxMulti4?.citedVerseIds?.length ?? 0) >= 2,
+    `Expected multiple same-topic citations retained, got ${JSON.stringify(ctxMulti4?.citedVerseIds)}`
+  );
+  assert.ok(ctxMulti4?.citedVerseIds?.every((id: string) => id.startsWith('2.')));
+  await verifyAllCitationsExist(multi4.json.scholarlyResponse.citations, 'T5.1-4');
+
+  // Verify original user messages and full historical turns (including pre-shift Hanuman turn) remain unchanged
+  const reloadT51A = await api(`/api/conversations/${convT51AId}`);
+  assert.strictEqual(reloadT51A.status, 200);
+  assert.strictEqual(reloadT51A.json.messages.length, 6, 'All historical messages must remain retained for display & persistence');
+  assert.deepStrictEqual(extractUserTexts(reloadT51A), [
+    "Explain Hanuman's journey to Lanka.",
+    "What is the significance of Bharata's sandals?",
+    'Why did he do that?',
+  ]);
+  const reloadT51B = await api(`/api/conversations/${convT51BId}`);
+  assert.deepStrictEqual(extractUserTexts(reloadT51B), [
+    "Explain Hanuman's journey to Lanka.",
+    "What is the significance of Bharata's sandals?",
+    'What happened next?',
+  ]);
+  console.log('PASS [Task05.1-4]: Multi-turn same-topic citations retained & historical records preserved verbatim');
+
+  await Promise.all([
+    api(`/api/conversations/${convT51AId}`, { method: 'DELETE' }),
+    api(`/api/conversations/${convT51BId}`, { method: 'DELETE' }),
+    api(`/api/conversations/${convT51SparseId}`, { method: 'DELETE' }),
+    api(`/api/conversations/${convT51MultiId}`, { method: 'DELETE' }),
+  ]);
+
   // T5-7: Missing or invalid previous citation metadata never crashes or fabricates citations
   const tmpBadCiteDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ramayana-bad-cite-'));
   try {
@@ -970,6 +1176,20 @@ async function runPhase1() {
     if (!ramayanaEngine.isReady()) {
       ramayanaEngine.loadCorpus(path.resolve(process.cwd(), 'data'));
     }
+    const verifiedBadMgr = new ConversationManager({
+      storageDir: tmpBadCiteDir,
+      verifyVerseId: (id) => Boolean(ramayanaEngine.getVerseById(id)),
+    });
+    const verifiedBadCtxRes = verifiedBadMgr.resolveConversationalContext(
+      fakeConv,
+      'What is the significance of the next verse?'
+    );
+    assert.deepStrictEqual(
+      verifiedBadCtxRes.retrievalContext?.citedVerseIds,
+      [],
+      'verifyVerseId must strip unverified verse IDs before building retrievalContext'
+    );
+
     const engineBadRes = ramayanaEngine.query(
       badCtxRes.effectiveQuery,
       'en',
