@@ -247,7 +247,11 @@ async function startServer() {
             ? contextApplied.effectiveQuery
             : trimmedContent;
 
-        const scholarlyResponse = ramayanaEngine.query(effectiveQuery, prefLang);
+        const scholarlyResponse = ramayanaEngine.query(
+          effectiveQuery,
+          prefLang,
+          contextApplied.retrievalContext
+        );
         const assistantContent = conversationManager.formatAssistantContent(scholarlyResponse);
 
         const saved = conversationManager.appendExchange({

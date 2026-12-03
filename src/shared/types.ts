@@ -149,6 +149,24 @@ export interface ConversationSummary {
   messageCount: number;
 }
 
+export interface RetrievalSargaRef {
+  kandaNumber: number;
+  kandaId: KandaId;
+  sarga: number;
+}
+
+export interface RetrievalContext {
+  isFollowUp: boolean;
+  isTopicShift: boolean;
+  recentUserQuestions: string[];
+  resolvedEntities: string[];
+  topicSummary?: string;
+  kandaNumbers: number[];
+  sargaRefs: RetrievalSargaRef[];
+  citedVerseIds: string[];
+  sequenceHint?: 'next_verse' | 'subsequent_narrative';
+}
+
 export interface ConversationTurnContextApplied {
   usedPriorContext: boolean;
   effectiveQuery: string;
@@ -157,6 +175,7 @@ export interface ConversationTurnContextApplied {
   candidateReferents?: string[];
   referentCategory?: string;
   clarificationNote?: string;
+  retrievalContext?: RetrievalContext;
 }
 
 export interface ConversationTurnResponse {

@@ -62,7 +62,7 @@ export default function App() {
   const [manifest, setManifest] = useState<CorpusManifest | null>(null);
   const [manifestError, setManifestError] = useState<string | null>(null);
 
-  const [queryInput, setQueryInput] = useState(CURATED_INQUIRIES[0].query);
+  const [queryInput, setQueryInput] = useState('');
   const [languagePref, setLanguagePref] = useState<'auto' | ScholarlyLanguage>('auto');
   const [response, setResponse] = useState<ScholarlyResponse | null>(null);
   const [loadingQuery, setLoadingQuery] = useState(false);
@@ -353,17 +353,24 @@ export default function App() {
       fetch(`/api/conversations/${encodeURIComponent(savedId)}`)
         .then((r) => (r.ok ? r.json() : null))
         .then((conv: ConversationRecord | null) => {
-          if (conv) {
+          if (conv && conv.id && Array.isArray(conv.messages)) {
             applyRestoredConversation(conv);
           } else {
-            runInquiry(CURATED_INQUIRIES[0].query, 'auto');
+            try {
+              localStorage.removeItem(ACTIVE_CONV_STORAGE_KEY);
+            } catch {
+              // ignore storage error
+            }
+            setConversationError(
+              'The previously active conversation could not be restored. Enter a question below or start a new session.'
+            );
           }
         })
         .catch(() => {
-          runInquiry(CURATED_INQUIRIES[0].query, 'auto');
+          setConversationError(
+            'Unable to restore the saved conversation right now. Enter a question below or try restoring again.'
+          );
         });
-    } else {
-      runInquiry(CURATED_INQUIRIES[0].query, 'auto');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -846,6 +853,23 @@ export default function App() {
               <div className="mt-8 p-5 border border-[#9A3412] bg-[#FAF5EE] text-sm text-[#7C2D12]">
                 {queryError}
               </div>
+            )}
+
+            {/* Empty Inquiry State (No unsolicited query or conversation created on launch) */}
+            {!response && !activeClarification && !queryError && !loadingQuery && (
+              <section className="mt-10">
+                <div className="max-w-3xl border border-[#D6CEBE] bg-[#F3EFE7]/50 p-8">
+                  <div className="text-xs tracking-widest uppercase text-[#9A3412]">
+                    Archive Ready · Awaiting Inquiry
+                  </div>
+                  <h2 className="text-2xl font-display font-semibold text-[#1C1917] mt-2">
+                    Begin a Corpus-Grounded Rāmāyaṇa Inquiry
+                  </h2>
+                  <p className="mt-2 text-sm leading-relaxed text-[#57534E]">
+                    Enter a question in English, Sanskrit (Devanagari, IAST, Harvard-Kyoto), Telugu, or Hindi, select an exemplar inquiry above, or restore an earlier session by ID. No conversation is created until you submit a question or click New Conversation.
+                  </p>
+                </div>
+              </section>
             )}
 
             {/* Ambiguity Clarification View (Never displays stale scholarly citations) */}

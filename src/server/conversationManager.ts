@@ -7,6 +7,9 @@ import type {
   ConversationMessage,
   ConversationRecord,
   ConversationSummary,
+  KandaId,
+  RetrievalContext,
+  RetrievalSargaRef,
   ScholarlyResponse,
 } from '../shared/types';
 
@@ -23,6 +26,7 @@ export interface ContextResolutionResult {
   candidateReferents?: string[];
   referentCategory?: ReferentCategory;
   clarificationNote?: string;
+  retrievalContext?: RetrievalContext;
 }
 
 interface EntityDefinition {
@@ -562,6 +566,81 @@ function extractCanonicalEntities(text: string): EntityDefinition[] {
   return Array.from(found.values());
 }
 
+const VALID_KANDA_IDS = new Set<KandaId>([
+  'bala',
+  'ayodhya',
+  'aranya',
+  'kishkindha',
+  'sundara',
+  'yuddha',
+  'uttara',
+]);
+
+function findEarliestMatchingEntityWordIndex(
+  surfaceWords: string[],
+  targetCategory: ReferentCategory
+): number {
+  for (let i = 0; i < surfaceWords.length; i++) {
+    const tok = surfaceWords[i];
+    let def = ALIAS_TO_ENTITY.get(tok);
+    if (!def && tok.endsWith('s') && tok.length > 4) {
+      def = ALIAS_TO_ENTITY.get(tok.slice(0, -1));
+    }
+    if (!def) continue;
+    if (
+      targetCategory === 'any' ||
+      targetCategory === 'plural_character' ||
+      def.category === targetCategory
+    ) {
+      return i;
+    }
+  }
+  return -1;
+}
+
+function findEarliestActivePronounWordIndex(
+  surfaceWords: string[],
+  targetCategory: ReferentCategory
+): number {
+  const pronounSet =
+    targetCategory === 'male_character'
+      ? MALE_PRONOUNS
+      : targetCategory === 'female_character'
+        ? FEMALE_PRONOUNS
+        : targetCategory === 'location'
+          ? LOCATION_ANAPHORA
+          : targetCategory === 'plural_character'
+            ? PLURAL_PRONOUNS
+            : GENERAL_ANAPHORA;
+
+  for (let i = 0; i < surfaceWords.length; i++) {
+    if (pronounSet.has(surfaceWords[i])) {
+      return i;
+    }
+  }
+  return -1;
+}
+
+function detectSequenceHint(
+  rawQuery: string
+): 'next_verse' | 'subsequent_narrative' | undefined {
+  if (
+    /\b(next verse|following verse|next shloka|next sloka|subsequent verse)\b/i.test(
+      rawQuery
+    )
+  ) {
+    return 'next_verse';
+  }
+  if (
+    /\b(immediately after|after that|what happened after|what happened next|subsequently|following that|then what happened)\b/i.test(
+      rawQuery
+    )
+  ) {
+    return 'subsequent_narrative';
+  }
+  return undefined;
+}
+
 export interface ConversationManagerOptions {
   storageDir: string;
   defaultMaxMessages?: number;
@@ -1006,6 +1085,121 @@ export class ConversationManager {
     };
   }
 
+  private buildEmptyRetrievalContext(isTopicShift: boolean): RetrievalContext {
+    return {
+      isFollowUp: false,
+      isTopicShift,
+      recentUserQuestions: [],
+      resolvedEntities: [],
+      kandaNumbers: [],
+      sargaRefs: [],
+      citedVerseIds: [],
+    };
+  }
+
+  private buildFollowUpRetrievalContext(params: {
+    recent: ConversationMessage[];
+    resolvedEntities: string[];
+    sequenceHint?: 'next_verse' | 'subsequent_narrative';
+    topicSummary?: string;
+  }): RetrievalContext {
+    const { recent, resolvedEntities, sequenceHint, topicSummary } = params;
+
+    const recentUserQuestions = recent
+      .filter((m) => m.role === 'user' && typeof m.content === 'string' && m.content.trim())
+      .slice(-2)
+      .map((m) => m.content.trim().slice(0, 200));
+
+    const kandaNumbers: number[] = [];
+    const seenKandas = new Set<number>();
+    const sargaRefs: RetrievalSargaRef[] = [];
+    const seenSargas = new Set<string>();
+    const citedVerseIds: string[] = [];
+    const seenVerses = new Set<string>();
+
+    // Walk backward from the most recent in-scope non-clarification assistant response
+    for (let i = recent.length - 1; i >= 0; i--) {
+      const msg = recent[i];
+      if (
+        msg.role !== 'assistant' ||
+        msg.kind === 'clarification' ||
+        !msg.scholarlyResponse?.inScope
+      ) {
+        continue;
+      }
+
+      const citations = Array.isArray(msg.scholarlyResponse.citations)
+        ? msg.scholarlyResponse.citations.slice(0, 4)
+        : [];
+
+      for (const cite of citations) {
+        const shloka = cite?.shloka;
+        if (!shloka || typeof shloka !== 'object') continue;
+
+        if (typeof shloka.id === 'string') {
+          const cleanId = shloka.id.trim();
+          if (cleanId && !seenVerses.has(cleanId) && citedVerseIds.length < 4) {
+            seenVerses.add(cleanId);
+            citedVerseIds.push(cleanId);
+          }
+        }
+
+        const kNum = Number(shloka.kandaNumber);
+        const sNum = Number(shloka.sarga);
+        const kId = shloka.kandaId;
+
+        if (Number.isInteger(kNum) && kNum >= 1 && kNum <= 7 && !seenKandas.has(kNum) && kandaNumbers.length < 2) {
+          seenKandas.add(kNum);
+          kandaNumbers.push(kNum);
+        }
+
+        if (
+          typeof kId === 'string' &&
+          VALID_KANDA_IDS.has(kId as KandaId) &&
+          Number.isInteger(kNum) &&
+          kNum >= 1 &&
+          kNum <= 7 &&
+          Number.isInteger(sNum) &&
+          sNum >= 1
+        ) {
+          const sKey = `${kId}:${sNum}`;
+          if (!seenSargas.has(sKey) && sargaRefs.length < 3) {
+            seenSargas.add(sKey);
+            sargaRefs.push({
+              kandaNumber: kNum,
+              kandaId: kId as KandaId,
+              sarga: sNum,
+            });
+          }
+        }
+      }
+    }
+
+    const displayNames = resolvedEntities
+      .map((id) => ENTITY_BY_ID.get(id)?.displayName || id)
+      .filter(Boolean);
+
+    const computedSummary =
+      topicSummary ||
+      (displayNames.length > 0
+        ? `Continuing discussion of ${displayNames.join(', ')}`
+        : recentUserQuestions.length > 0
+          ? `Follow-up to: ${recentUserQuestions[recentUserQuestions.length - 1].slice(0, 120)}`
+          : undefined);
+
+    return {
+      isFollowUp: true,
+      isTopicShift: false,
+      recentUserQuestions,
+      resolvedEntities: [...resolvedEntities],
+      topicSummary: computedSummary,
+      kandaNumbers,
+      sargaRefs,
+      citedVerseIds,
+      ...(sequenceHint ? { sequenceHint } : {}),
+    };
+  }
+
   /**
    * Resolves follow-up pronouns and elliptical queries against this conversation's
    * recent history only (never across conversations) without modifying retrieval internals.
@@ -1021,6 +1215,7 @@ export class ConversationManager {
         effectiveQuery: trimmed,
         resolvedEntities: [],
         ambiguous: false,
+        retrievalContext: this.buildEmptyRetrievalContext(false),
       };
     }
 
@@ -1042,8 +1237,11 @@ export class ConversationManager {
         effectiveQuery: trimmed,
         resolvedEntities: [],
         ambiguous: false,
+        retrievalContext: this.buildEmptyRetrievalContext(true),
       };
     }
+
+    const recent = conversation.messages.slice(-this.contextWindowMessages);
 
     // If the immediately preceding turn was a clarification prompt and the user replies briefly
     // with one of the candidate names (e.g., "Rama" or "I meant Rama"), combine it with the
@@ -1059,31 +1257,54 @@ export class ConversationManager {
       const chosen = currentEntities[0];
       const orig = lastMsg.clarification.originalQuery.trim();
       if (orig) {
+        const resolved = [chosen.id];
         return {
           usedPriorContext: true,
           effectiveQuery: `${orig} ${chosen.id}`,
-          resolvedEntities: [chosen.id],
+          resolvedEntities: resolved,
           ambiguous: false,
           referentCategory: chosen.category,
+          retrievalContext: this.buildFollowUpRetrievalContext({
+            recent,
+            resolvedEntities: resolved,
+            topicSummary: `Clarified inquiry regarding ${chosen.displayName}`,
+          }),
         };
       }
     }
 
     const { hasAnaphora, hasObjectOnlyPronoun, targetCategory, isElliptical } =
       this.detectTargetReferentCategory(surfaceWords, trimmed);
+    const sequenceHint = detectSequenceHint(trimmed);
 
-    // If the user explicitly introduced a new Ramayana entity and has NO unresolved anaphora
-    // pointing to a different referent (or non-reflexive object pronoun like "What did Rama promise him?"),
-    // treat it as a standalone topic shift.
-    const currentSatisfiesTarget =
-      !hasObjectOnlyPronoun &&
-      (targetCategory === 'male_character'
+    // If the user explicitly introduced a new Ramayana entity matching the target category, check
+    // positional order: if an active pronoun appears BEFORE the newly named entity (e.g.,
+    // "What did he do after Rama refused to return?"), the pronoun still points to prior history!
+    const hasMatchingCurrentEntity =
+      targetCategory === 'male_character'
         ? currentEntities.some((e) => e.category === 'male_character')
         : targetCategory === 'female_character'
           ? currentEntities.some((e) => e.category === 'female_character')
           : targetCategory === 'location'
             ? currentEntities.some((e) => e.category === 'location')
-            : currentEntities.length > 0);
+            : currentEntities.length > 0;
+
+    const earliestPronounIdx = hasAnaphora
+      ? findEarliestActivePronounWordIndex(surfaceWords, targetCategory)
+      : -1;
+    const earliestEntityIdx = hasMatchingCurrentEntity
+      ? findEarliestMatchingEntityWordIndex(surfaceWords, targetCategory)
+      : -1;
+
+    const pronounPrecedesNewEntity =
+      earliestPronounIdx >= 0 &&
+      earliestEntityIdx >= 0 &&
+      earliestPronounIdx < earliestEntityIdx;
+
+    const currentSatisfiesTarget =
+      !hasObjectOnlyPronoun &&
+      !pronounPrecedesNewEntity &&
+      hasMatchingCurrentEntity;
 
     if (currentEntities.length > 0 && (!hasAnaphora || currentSatisfiesTarget)) {
       return {
@@ -1091,21 +1312,21 @@ export class ConversationManager {
         effectiveQuery: trimmed,
         resolvedEntities: [],
         ambiguous: false,
+        retrievalContext: this.buildEmptyRetrievalContext(true),
       };
     }
 
-    if (!hasAnaphora && !isElliptical) {
+    if (!hasAnaphora && !isElliptical && !sequenceHint) {
       return {
         usedPriorContext: false,
         effectiveQuery: trimmed,
         resolvedEntities: [],
         ambiguous: false,
+        retrievalContext: this.buildEmptyRetrievalContext(true),
       };
     }
 
     // Inspect only the recent context window from THIS conversation
-    const recent = conversation.messages.slice(-this.contextWindowMessages);
-
     interface ScoredCandidate {
       def: EntityDefinition;
       totalScore: number;
@@ -1139,9 +1360,7 @@ export class ConversationManager {
     };
 
     let lastCitedKanda: string | null = null;
-    let lastCitedKandaNumber: number | null = null;
-    let lastCitedSarga: number | null = null;
-    let lastCitedShloka: number | null = null;
+    let lastCitedVerseId: string | null = null;
     let hadInScopeTurn = false;
 
     for (let i = 0; i < recent.length; i++) {
@@ -1171,9 +1390,10 @@ export class ConversationManager {
           }
         };
 
-        const citations = (sr.citations || []).slice(0, 3);
+        const citations = Array.isArray(sr.citations) ? sr.citations.slice(0, 3) : [];
         for (let cIdx = 0; cIdx < citations.length; cIdx++) {
-          const shloka = citations[cIdx].shloka;
+          const shloka = citations[cIdx]?.shloka;
+          if (!shloka) continue;
           const citationText = [
             shloka.sargaHeading || '',
             shloka.englishTranslation || '',
@@ -1195,12 +1415,10 @@ export class ConversationManager {
           addScore(def, i, 0, weight);
         }
 
-        const topCite = sr.citations?.[0]?.shloka;
-        if (topCite) {
-          lastCitedKanda = topCite.kandaName;
-          lastCitedKandaNumber = topCite.kandaNumber;
-          lastCitedSarga = topCite.sarga;
-          lastCitedShloka = topCite.shloka;
+        const topCite = citations[0]?.shloka;
+        if (topCite && typeof topCite.id === 'string' && topCite.id.trim()) {
+          lastCitedKanda = typeof topCite.kandaName === 'string' ? topCite.kandaName : null;
+          lastCitedVerseId = topCite.id.trim();
         }
       }
     }
@@ -1211,24 +1429,28 @@ export class ConversationManager {
         effectiveQuery: trimmed,
         resolvedEntities: [],
         ambiguous: false,
+        retrievalContext: this.buildEmptyRetrievalContext(false),
       };
     }
 
-    // Handle explicit sequential continuation ("what happened next", "next verse")
-    if (
-      /\b(next verse|following verse|next shloka|what happened next)\b/i.test(trimmed) &&
-      lastCitedKanda &&
-      lastCitedKandaNumber !== null &&
-      lastCitedSarga !== null &&
-      lastCitedShloka !== null
-    ) {
-      const nextId = `${lastCitedKandaNumber}.${lastCitedSarga}.${lastCitedShloka + 1}`;
+    // Handle explicit next-verse requests via verified retrieval context hints (never fabricate IDs)
+    if (sequenceHint === 'next_verse') {
+      const retrievalContext = this.buildFollowUpRetrievalContext({
+        recent,
+        resolvedEntities: lastCitedVerseId ? [lastCitedVerseId] : [],
+        sequenceHint: 'next_verse',
+        topicSummary: lastCitedVerseId
+          ? `Sequential verse continuation after ${lastCitedVerseId}`
+          : 'Sequential verse continuation',
+      });
+      const hasValidReference = retrievalContext.citedVerseIds.length > 0;
       return {
-        usedPriorContext: true,
-        effectiveQuery: nextId,
-        resolvedEntities: [lastCitedKanda, nextId],
+        usedPriorContext: hasValidReference,
+        effectiveQuery: trimmed,
+        resolvedEntities: lastCitedKanda && lastCitedVerseId ? [lastCitedKanda, lastCitedVerseId] : [],
         ambiguous: false,
         referentCategory: 'any',
+        retrievalContext,
       };
     }
 
@@ -1251,6 +1473,13 @@ export class ConversationManager {
         resolvedEntities: [],
         ambiguous: false,
         referentCategory: targetCategory,
+        retrievalContext: sequenceHint === 'subsequent_narrative' && lastCitedVerseId
+          ? this.buildFollowUpRetrievalContext({
+              recent,
+              resolvedEntities: [],
+              sequenceHint: 'subsequent_narrative',
+            })
+          : this.buildEmptyRetrievalContext(false),
       };
     }
 
@@ -1273,6 +1502,11 @@ export class ConversationManager {
         resolvedEntities: topChars,
         ambiguous: false,
         referentCategory: targetCategory,
+        retrievalContext: this.buildFollowUpRetrievalContext({
+          recent,
+          resolvedEntities: topChars,
+          sequenceHint,
+        }),
       };
     }
 
@@ -1318,30 +1552,56 @@ export class ConversationManager {
           candidateReferents: candidateIds,
           referentCategory: targetCategory,
           clarificationNote: `Ambiguous referent: "${trimmed}" could refer to ${candidateNames.join(' or ')} (${categoryLabel}s in recent context). Please specify which one.`,
+          retrievalContext: this.buildEmptyRetrievalContext(false),
         };
       }
     }
 
-    // For general 'any' queries ("Tell me more", "Why?"), prefer character/location over concept unless concept is primary
+    // For general 'any' queries ("Tell me more", "Why?", "What happened immediately after that?"),
+    // prefer character/location over concept; for subsequent_narrative keep up to 2 co-foregrounded characters
     if (targetCategory === 'any') {
       const nonConcepts = pool.filter((c) => c.def.category !== 'concept');
-      const chosen = nonConcepts.length > 0 ? nonConcepts[0] : top1;
+      const basePool = nonConcepts.length > 0 ? nonConcepts : pool;
+      const chosen = basePool[0];
+      const resolved =
+        sequenceHint === 'subsequent_narrative'
+          ? basePool
+              .filter(
+                (c) =>
+                  c.lastUserTurnIdx >= 0 &&
+                  c.lastUserTurnIdx === chosen.lastUserTurnIdx
+              )
+              .slice(0, 2)
+              .map((c) => c.def.id)
+          : [chosen.def.id];
+      const finalResolved = resolved.length > 0 ? resolved : [chosen.def.id];
       return {
         usedPriorContext: true,
-        effectiveQuery: `${trimmed} ${chosen.def.id}`,
-        resolvedEntities: [chosen.def.id],
+        effectiveQuery: `${trimmed} ${finalResolved.join(' ')}`,
+        resolvedEntities: finalResolved,
         ambiguous: false,
         referentCategory: chosen.def.category,
+        retrievalContext: this.buildFollowUpRetrievalContext({
+          recent,
+          resolvedEntities: finalResolved,
+          sequenceHint,
+        }),
       };
     }
 
     // Single unambiguous singular character or location referent
+    const resolved = [top1.def.id];
     return {
       usedPriorContext: true,
       effectiveQuery: `${trimmed} ${top1.def.id}`,
-      resolvedEntities: [top1.def.id],
+      resolvedEntities: resolved,
       ambiguous: false,
       referentCategory: targetCategory,
+      retrievalContext: this.buildFollowUpRetrievalContext({
+        recent,
+        resolvedEntities: resolved,
+        sequenceHint,
+      }),
     };
   }
 

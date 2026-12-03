@@ -12,6 +12,7 @@ import type {
   CitationEvidence,
   CorpusManifest,
   KandaId,
+  RetrievalContext,
   ScholarlyResponse,
   UnifiedShloka,
 } from '../shared/types';
@@ -373,6 +374,76 @@ export class RamayanaScholarEngine {
     return this.verseById.get(id);
   }
 
+  /**
+   * Resolves the immediate verified next verse in actual corpus order,
+   * crossing sarga and kanda boundaries safely without ever fabricating an ID.
+   */
+  public getVerifiedNextVerse(verseId: string): UnifiedShloka | undefined {
+    const current = this.verseById.get(verseId);
+    if (!current) return undefined;
+
+    const sargaVerses = this.getSarga(current.kandaId, current.sarga);
+    const pos = sargaVerses.findIndex((v) => v.id === current.id);
+    if (pos >= 0 && pos + 1 < sargaVerses.length) {
+      return sargaVerses[pos + 1];
+    }
+
+    const kandaSargas = this.getKandaSargas(current.kandaId);
+    const nextSarga = kandaSargas.find((s) => s.sarga > current.sarga);
+    if (nextSarga) {
+      const nextVerses = this.getSarga(current.kandaId, nextSarga.sarga);
+      if (nextVerses.length > 0) return nextVerses[0];
+    }
+
+    const nextKanda = this.manifest?.kandas.find((k) => k.number > current.kandaNumber);
+    if (nextKanda) {
+      const nextKandaSargas = this.getKandaSargas(nextKanda.id);
+      if (nextKandaSargas.length > 0) {
+        const firstVerses = this.getSarga(nextKanda.id, nextKandaSargas[0].sarga);
+        if (firstVerses.length > 0) return firstVerses[0];
+      }
+    }
+
+    return undefined;
+  }
+
+  /**
+   * Returns up to `limit` verified verses following `verseId` in canonical order,
+   * optionally including opening verses of the immediately following sarga for narrative continuity.
+   */
+  private getVerifiedSubsequentVerses(verseId: string, limit = 6): UnifiedShloka[] {
+    const current = this.verseById.get(verseId);
+    if (!current) return [];
+
+    const result: UnifiedShloka[] = [];
+    const seen = new Set<string>([current.id]);
+
+    let cursor: UnifiedShloka | undefined = current;
+    for (let i = 0; i < limit && cursor; i++) {
+      const next = this.getVerifiedNextVerse(cursor.id);
+      if (!next || seen.has(next.id)) break;
+      seen.add(next.id);
+      result.push(next);
+      cursor = next;
+    }
+
+    // If current sarga has remaining verses beyond `limit`, also include opening verses of sarga + 1
+    // so episode-level "What happened immediately after that?" sees the next narrative turn too.
+    const kandaSargas = this.getKandaSargas(current.kandaId);
+    const nextSarga = kandaSargas.find((s) => s.sarga > current.sarga);
+    if (nextSarga) {
+      const openingNextSarga = this.getSarga(current.kandaId, nextSarga.sarga).slice(0, 3);
+      for (const v of openingNextSarga) {
+        if (!seen.has(v.id)) {
+          seen.add(v.id);
+          result.push(v);
+        }
+      }
+    }
+
+    return result;
+  }
+
   private parseExplicitCitation(rawQuery: string): { kanda?: number; sarga?: number; shloka?: number; label?: string } | null {
     const normalized = rawQuery
       .replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x0966))
@@ -425,7 +496,11 @@ export class RamayanaScholarEngine {
     return denom > 0 ? dot / denom : 0;
   }
 
-  public query(rawQuery: string, preferredLanguage?: ScholarlyLanguage): ScholarlyResponse {
+  public query(
+    rawQuery: string,
+    preferredLanguage?: ScholarlyLanguage,
+    retrievalContext?: RetrievalContext
+  ): ScholarlyResponse {
     const t0 = Date.now();
     const cleanedQuery = rawQuery.trim();
     const detectedScript = detectScript(cleanedQuery);
@@ -447,6 +522,67 @@ export class RamayanaScholarEngine {
       KANDA_ALIASES.some((a) => a.pattern.test(cleanedQuery)) ||
       explicitCite !== null;
 
+    // Activate compact retrieval context only for genuine follow-ups (never on topic shifts)
+    const activeContext =
+      retrievalContext && retrievalContext.isFollowUp && !retrievalContext.isTopicShift
+        ? retrievalContext
+        : undefined;
+
+    const verifiedAnchorVerses: UnifiedShloka[] = [];
+    const verifiedAnchorIds = new Set<string>();
+    if (activeContext && Array.isArray(activeContext.citedVerseIds)) {
+      for (const rawId of activeContext.citedVerseIds) {
+        if (typeof rawId !== 'string') continue;
+        const found = this.verseById.get(rawId.trim());
+        if (found && !verifiedAnchorIds.has(found.id)) {
+          verifiedAnchorIds.add(found.id);
+          verifiedAnchorVerses.push(found);
+        }
+      }
+    }
+
+    const verifiedSargaRefs =
+      activeContext && Array.isArray(activeContext.sargaRefs)
+        ? activeContext.sargaRefs.filter(
+            (ref) =>
+              ref &&
+              typeof ref.kandaId === 'string' &&
+              Number.isInteger(ref.sarga) &&
+              ref.sarga >= 1 &&
+              this.getSarga(ref.kandaId, ref.sarga).length > 0
+          )
+        : [];
+
+    const verifiedKandaNums = new Set<number>();
+    if (activeContext && Array.isArray(activeContext.kandaNumbers)) {
+      for (const k of activeContext.kandaNumbers) {
+        if (Number.isInteger(k) && k >= 1 && k <= 7) {
+          verifiedKandaNums.add(k);
+        }
+      }
+    }
+    for (const ref of verifiedSargaRefs) {
+      verifiedKandaNums.add(ref.kandaNumber);
+    }
+
+    const verifiedContextEntities =
+      activeContext && Array.isArray(activeContext.resolvedEntities)
+        ? activeContext.resolvedEntities
+            .filter((e): e is string => typeof e === 'string' && e.trim().length > 0)
+            .map((e) => toPhoneticCanonical(e))
+            .filter((e) => CORE_RAMAYANA_ENTITIES.has(e))
+        : [];
+
+    const hasContextualContinuity = Boolean(
+      activeContext &&
+        !hasOutOfDomainTerm &&
+        (activeContext.sequenceHint === 'next_verse'
+          ? verifiedAnchorVerses.length > 0
+          : verifiedAnchorVerses.length > 0 ||
+            verifiedContextEntities.length > 0 ||
+            verifiedSargaRefs.length > 0)
+    );
+
     // Neural dense vector projection + cosine scoring across all 24,483 verses
     const qVec = ramayanaNeuralModel.embedText(cleanedQuery);
     const neuralSims = ramayanaNeuralModel.scoreAllVerses(qVec);
@@ -463,7 +599,13 @@ export class RamayanaScholarEngine {
     );
 
     // Gatekeeper check combining MLP probability + lexical/domain check
-    if ((hasOutOfDomainTerm && !hasCoreRamayanaEntity) || (neuralPred.inScopeProbability < 0.28 && !hasCoreRamayanaEntity && !explicitCite)) {
+    if (
+      (hasOutOfDomainTerm && !hasCoreRamayanaEntity) ||
+      (neuralPred.inScopeProbability < 0.28 &&
+        !hasCoreRamayanaEntity &&
+        !explicitCite &&
+        !hasContextualContinuity)
+    ) {
       return this.buildOutOfScopeResponse(
         cleanedQuery,
         detectedLanguage,
@@ -488,7 +630,7 @@ export class RamayanaScholarEngine {
             matchedTerms: [exact.id],
             matchReason: 'Exact canonical Kāṇḍa.Sarga.Śloka citation match',
           });
-          const next = this.verseById.get(`${explicitCite.kanda}.${explicitCite.sarga}.${explicitCite.shloka + 1}`);
+          const next = this.getVerifiedNextVerse(exact.id);
           if (next) {
             directHits.push({
               shloka: next,
@@ -528,6 +670,55 @@ export class RamayanaScholarEngine {
           t0,
         });
       }
+    }
+
+    // Verified next-verse continuation from prior citation (handles sarga/kanda boundaries safely)
+    if (activeContext?.sequenceHint === 'next_verse') {
+      for (const anchor of verifiedAnchorVerses) {
+        const nextVerse = this.getVerifiedNextVerse(anchor.id);
+        if (nextVerse) {
+          const seqHits: CitationEvidence[] = [
+            {
+              shloka: nextVerse,
+              citationLabel: `${nextVerse.kandaName} ${nextVerse.sarga}.${nextVerse.shloka}`,
+              score: 100,
+              matchedTerms: [nextVerse.id],
+              matchReason: `Verified immediate next verse following ${anchor.kandaName} ${anchor.sarga}.${anchor.shloka}`,
+            },
+          ];
+          const afterNext = this.getVerifiedNextVerse(nextVerse.id);
+          if (afterNext) {
+            seqHits.push({
+              shloka: afterNext,
+              citationLabel: `${afterNext.kandaName} ${afterNext.sarga}.${afterNext.shloka}`,
+              score: 65,
+              matchedTerms: [afterNext.id],
+              matchReason: 'Immediate sequential verse context',
+            });
+          }
+          return this.synthesizeScholarlyResponse({
+            query: cleanedQuery,
+            detectedLanguage,
+            detectedScript,
+            canonicalTokens: queryTokens,
+            directCitationMatch: nextVerse.id,
+            evidence: seqHits,
+            thematicNote: `Sequential verse continuation immediately following ${anchor.kandaName} ${anchor.sarga}.${anchor.shloka}.`,
+            neuralPred,
+            t0,
+          });
+        }
+      }
+      // Never fabricate or randomly guess a verse when prior citation metadata is missing/invalid/at epic end
+      return this.buildOutOfScopeResponse(
+        cleanedQuery,
+        detectedLanguage,
+        detectedScript,
+        queryTokens,
+        t0,
+        'insufficient_evidence',
+        neuralPred
+      );
     }
 
     // Score across all 5 fields using Okapi BM25F + neural semantic neighbor expansion
@@ -581,19 +772,47 @@ export class RamayanaScholarEngine {
       }
     }
 
-    // Check thematic anchor relevance strictly by whole canonical words
+    // Seed verified subsequent verses for "What happened immediately after that?" queries
+    let subsequentSeedCount = 0;
+    const subsequentSeedIdxSet = new Set<number>();
+    if (activeContext?.sequenceHint === 'subsequent_narrative' && verifiedAnchorVerses.length > 0) {
+      const leadAnchor = verifiedAnchorVerses[0];
+      const subsequentVerses = this.getVerifiedSubsequentVerses(leadAnchor.id, 6).filter(
+        (v) => !verifiedAnchorIds.has(v.id)
+      );
+      subsequentVerses.forEach((sv, idx) => {
+        const docIdx = this.idxById.get(sv.id);
+        if (docIdx !== undefined) {
+          subsequentSeedCount++;
+          subsequentSeedIdxSet.add(docIdx);
+          docScores[docIdx] += Math.max(12.0, 24.0 - idx * 1.1);
+          let mSet = docMatchedTerms.get(docIdx);
+          if (!mSet) {
+            mSet = new Set();
+            docMatchedTerms.set(docIdx, mSet);
+          }
+          mSet.add('contextual-sequence');
+        }
+      });
+    }
+
+    // Check thematic anchor relevance strictly by whole canonical words.
+    // For chronological "subsequent_narrative" follow-ups with verified subsequent seeds,
+    // skip generic whole-epic anchors so unrelated kandas do not override the episode sequel.
     let bestAnchor: (typeof THEMATIC_ANCHORS)[number] | undefined;
     let bestAnchorOverlap = 0;
-    for (const anchor of THEMATIC_ANCHORS) {
-      let overlap = 0;
-      for (const t of anchor.terms) {
-        if (canonicalWordSet.has(t)) {
-          overlap++;
+    if (!(activeContext?.sequenceHint === 'subsequent_narrative' && subsequentSeedCount > 0)) {
+      for (const anchor of THEMATIC_ANCHORS) {
+        let overlap = 0;
+        for (const t of anchor.terms) {
+          if (canonicalWordSet.has(t)) {
+            overlap++;
+          }
         }
-      }
-      if (overlap > bestAnchorOverlap) {
-        bestAnchorOverlap = overlap;
-        bestAnchor = anchor;
+        if (overlap > bestAnchorOverlap) {
+          bestAnchorOverlap = overlap;
+          bestAnchor = anchor;
+        }
       }
     }
 
@@ -638,20 +857,45 @@ export class RamayanaScholarEngine {
         canonicalQuery.length >= 6 && canonComposite.includes(canonicalQuery) ? 14.0 : 0;
 
       const matched = Array.from(docMatchedTerms.get(cand.docIdx) || []);
-      const coverageBoost = queryTokens.length > 0 ? (matched.length / queryTokens.length) * 6.0 : 0;
-      const finalScore = cand.bm25 + semSim * 16.0 + triSim * 18.0 + phraseBoost + coverageBoost;
+      const visibleMatched = matched.filter(
+        (m) => m !== 'canonical-locus' && m !== 'contextual-sequence'
+      );
+      const coverageBoost =
+        queryTokens.length > 0 ? (visibleMatched.length / queryTokens.length) * 6.0 : 0;
+
+      // Mild bounded continuity tie-breaker only on candidates with real corpus alignment,
+      // and never blindly boosting previously cited verses.
+      let contextTieBreaker = 0;
+      if (activeContext && cand.bm25 > 0 && !verifiedAnchorIds.has(shloka.id)) {
+        const sameNearbySarga = verifiedSargaRefs.some(
+          (ref) =>
+            ref.kandaId === shloka.kandaId &&
+            shloka.sarga >= ref.sarga &&
+            shloka.sarga <= ref.sarga + 3
+        );
+        if (sameNearbySarga) {
+          contextTieBreaker = 3.5;
+        } else if (verifiedKandaNums.has(shloka.kandaNumber)) {
+          contextTieBreaker = 1.5;
+        }
+      }
+
+      const finalScore =
+        cand.bm25 + semSim * 16.0 + triSim * 18.0 + phraseBoost + coverageBoost + contextTieBreaker;
 
       reranked.push({
         shloka,
         citationLabel: `${shloka.kandaName} ${shloka.sarga}.${shloka.shloka}`,
         score: Number(finalScore.toFixed(2)),
-        matchedTerms: matched.filter((m) => m !== 'canonical-locus'),
+        matchedTerms: visibleMatched,
         matchReason:
           phraseBoost > 0
             ? 'Direct textual & phonetic phrase correspondence'
-            : matched.includes('canonical-locus')
-              ? `Canonical locus + ${Math.round(semSim * 100)}% neural vector similarity`
-              : `Hybrid SGNS neural (${Math.round(semSim * 100)}%) + BM25F alignment`,
+            : matched.includes('contextual-sequence')
+              ? 'Sequential narrative continuity from verified corpus locus'
+              : matched.includes('canonical-locus')
+                ? `Canonical locus + ${Math.round(semSim * 100)}% neural vector similarity`
+                : `Hybrid SGNS neural (${Math.round(semSim * 100)}%) + BM25F alignment`,
       });
     }
 
@@ -659,9 +903,15 @@ export class RamayanaScholarEngine {
 
     const topScore = reranked[0]?.score ?? 0;
     const totalMatchedTerms = reranked[0]?.matchedTerms.length ?? 0;
+    const hasVerifiedSequenceTop =
+      reranked.length > 0 && subsequentSeedIdxSet.has(this.idxById.get(reranked[0].shloka.id) ?? -1);
     if (
       reranked.length === 0 ||
-      (topScore < 8.5 && totalMatchedTerms === 0 && bestAnchorOverlap === 0 && maxNeuralSim < 0.45)
+      (topScore < 8.5 &&
+        totalMatchedTerms === 0 &&
+        bestAnchorOverlap === 0 &&
+        !hasVerifiedSequenceTop &&
+        maxNeuralSim < 0.45)
     ) {
       return this.buildOutOfScopeResponse(
         cleanedQuery,

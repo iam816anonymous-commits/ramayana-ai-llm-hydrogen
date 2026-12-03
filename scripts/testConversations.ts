@@ -3,6 +3,8 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { ConversationManager } from '../src/server/conversationManager';
+import { ramayanaEngine } from '../src/server/ramayanaEngine';
+import type { ConversationRecord } from '../src/shared/types';
 
 const BASE = 'http://localhost:3000';
 
@@ -637,6 +639,352 @@ async function runPhase1() {
   await api(`/api/conversations/${convCappedId}`, { method: 'DELETE' });
   await api(`/api/conversations/${convXId}`, { method: 'DELETE' });
   await api(`/api/conversations/${convYId}`, { method: 'DELETE' });
+
+  // ============================================================================
+  // TASK 05: CONTEXT-AWARE RETRIEVAL & CITATION INTEGRITY TESTS
+  // ============================================================================
+  console.log('\n=== TASK 05: Context-Aware Retrieval Improvement Tests ===');
+
+  const verifyAllCitationsExist = async (citations: Array<{ shloka: { id: string } }>, label: string) => {
+    assert.ok(Array.isArray(citations) && citations.length > 0, `${label}: expected non-empty citations`);
+    for (const c of citations) {
+      const vRes = await api(`/api/verse/${encodeURIComponent(c.shloka.id)}`);
+      assert.strictEqual(vRes.status, 200, `${label}: citation ${c.shloka.id} must exist in corpus`);
+      assert.strictEqual(vRes.json.id, c.shloka.id);
+    }
+  };
+
+  // T5-1: Example A — Follow-up requiring an earlier event ("How did Ravana abduct Sita?" -> "What happened immediately after that?")
+  const convEvent = await api('/api/conversations', {
+    method: 'POST',
+    body: JSON.stringify({ title: 'Task05 Event Continuity' }),
+  });
+  assert.strictEqual(convEvent.status, 201);
+  const convEventId = convEvent.json.id as string;
+
+  const eventTurn1 = await api(`/api/conversations/${convEventId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content: 'How did Ravana abduct Sita?' }),
+  });
+  assert.strictEqual(eventTurn1.status, 201);
+  assert.strictEqual(eventTurn1.json.scholarlyResponse.inScope, true);
+  await verifyAllCitationsExist(eventTurn1.json.scholarlyResponse.citations, 'T5-1 Turn1');
+
+  const eventTurn2 = await api(`/api/conversations/${convEventId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content: 'What happened immediately after that?' }),
+  });
+  assert.strictEqual(eventTurn2.status, 201);
+  assert.strictEqual(eventTurn2.json.needsClarification, false);
+  assert.strictEqual(eventTurn2.json.contextApplied.usedPriorContext, true);
+  assert.strictEqual(eventTurn2.json.contextApplied.retrievalContext?.isFollowUp, true);
+  assert.strictEqual(eventTurn2.json.contextApplied.retrievalContext?.isTopicShift, false);
+  assert.strictEqual(eventTurn2.json.contextApplied.retrievalContext?.sequenceHint, 'subsequent_narrative');
+  assert.strictEqual(eventTurn2.json.scholarlyResponse.inScope, true);
+  await verifyAllCitationsExist(eventTurn2.json.scholarlyResponse.citations, 'T5-1 Turn2');
+  const eventTurn2Lead = eventTurn2.json.scholarlyResponse.citations[0].shloka;
+  assert.strictEqual(
+    eventTurn2Lead.kandaNumber,
+    3,
+    `Expected Aranya Kanda (3) sequel after Sita abduction, got ${eventTurn2Lead.id}`
+  );
+  assert.notStrictEqual(
+    eventTurn2Lead.id,
+    eventTurn1.json.scholarlyResponse.citations[0].shloka.id,
+    'Subsequent-narrative follow-up must progress beyond the identical prior anchor verse'
+  );
+  console.log('PASS [Task05-1]: Follow-up event continuity retrieved verified sequel:', eventTurn2Lead.id);
+
+  // T5-2: Example B — Pronoun + another named character ("Tell me about Bharata." -> "What did he do after Rama refused to return?")
+  const convBharata = await api('/api/conversations', {
+    method: 'POST',
+    body: JSON.stringify({ title: 'Task05 Bharata Pronoun' }),
+  });
+  assert.strictEqual(convBharata.status, 201);
+  const convBharataId = convBharata.json.id as string;
+
+  await api(`/api/conversations/${convBharataId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content: 'Tell me about Bharata.' }),
+  });
+  const bharataTurn2 = await api(`/api/conversations/${convBharataId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content: 'What did he do after Rama refused to return?' }),
+  });
+  assert.strictEqual(bharataTurn2.status, 201);
+  assert.strictEqual(bharataTurn2.json.needsClarification, false);
+  assert.strictEqual(bharataTurn2.json.contextApplied.usedPriorContext, true);
+  assert.deepStrictEqual(bharataTurn2.json.contextApplied.resolvedEntities, ['bharata']);
+  assert.strictEqual(bharataTurn2.json.scholarlyResponse.inScope, true);
+  await verifyAllCitationsExist(bharataTurn2.json.scholarlyResponse.citations, 'T5-2 Turn2');
+  const bharataKandas = bharataTurn2.json.scholarlyResponse.citations.map(
+    (c: { shloka: { kandaNumber: number } }) => c.shloka.kandaNumber
+  );
+  assert.ok(bharataKandas.includes(2), `Expected Ayodhya Kanda (2) Bharata evidence, got kandas ${bharataKandas}`);
+  console.log('PASS [Task05-2]: Resolved "he" -> bharata despite Rama in sentence ->', bharataTurn2.json.scholarlyResponse.citations[0].shloka.id);
+
+  // T5-3: Example C — Follow-up involving a previously cited verse including Sarga boundary (1.1.100 -> 1.2.1, never 1.1.101)
+  const convVerse = await api('/api/conversations', {
+    method: 'POST',
+    body: JSON.stringify({ title: 'Task05 Verse Continuity' }),
+  });
+  assert.strictEqual(convVerse.status, 201);
+  const convVerseId = convVerse.json.id as string;
+
+  const verseTurn1 = await api(`/api/conversations/${convVerseId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content: 'Explain 1.1.100' }),
+  });
+  assert.strictEqual(verseTurn1.status, 201);
+  assert.strictEqual(verseTurn1.json.scholarlyResponse.citations[0].shloka.id, '1.1.100');
+
+  const verseTurn2 = await api(`/api/conversations/${convVerseId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content: 'What is the significance of the next verse?' }),
+  });
+  assert.strictEqual(verseTurn2.status, 201);
+  assert.strictEqual(verseTurn2.json.contextApplied.usedPriorContext, true);
+  assert.strictEqual(verseTurn2.json.contextApplied.retrievalContext?.sequenceHint, 'next_verse');
+  assert.strictEqual(verseTurn2.json.scholarlyResponse.inScope, true);
+  assert.strictEqual(
+    verseTurn2.json.scholarlyResponse.citations[0].shloka.id,
+    '1.2.1',
+    'Next verse after 1.1.100 must cross Sarga boundary to 1.2.1 and never invent 1.1.101'
+  );
+  await verifyAllCitationsExist(verseTurn2.json.scholarlyResponse.citations, 'T5-3 Sarga boundary');
+
+  // Also test mid-sarga next verse (1.2.15 -> 1.2.16)
+  await api(`/api/conversations/${convVerseId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content: 'Explain 1.2.15' }),
+  });
+  const verseTurn4 = await api(`/api/conversations/${convVerseId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content: 'What is the significance of the next verse?' }),
+  });
+  assert.strictEqual(verseTurn4.status, 201);
+  assert.strictEqual(verseTurn4.json.scholarlyResponse.citations[0].shloka.id, '1.2.16');
+  await verifyAllCitationsExist(verseTurn4.json.scholarlyResponse.citations, 'T5-3 Mid-sarga');
+  console.log('PASS [Task05-3]: Verified next-verse continuity (1.1.100 -> 1.2.1 and 1.2.15 -> 1.2.16)');
+
+  // T5-4: Example D — Topic shift ignoring earlier entities
+  const convShift = await api('/api/conversations', {
+    method: 'POST',
+    body: JSON.stringify({ title: 'Task05 Topic Shift' }),
+  });
+  assert.strictEqual(convShift.status, 201);
+  const convShiftId = convShift.json.id as string;
+
+  await api(`/api/conversations/${convShiftId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content: "Explain Hanuman's journey to Lanka." }),
+  });
+  const shiftTurn2 = await api(`/api/conversations/${convShiftId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content: "What is the significance of Bharata's sandals?" }),
+  });
+  assert.strictEqual(shiftTurn2.status, 201);
+  assert.strictEqual(shiftTurn2.json.contextApplied.usedPriorContext, false);
+  assert.strictEqual(shiftTurn2.json.contextApplied.retrievalContext?.isFollowUp, false);
+  assert.strictEqual(shiftTurn2.json.contextApplied.retrievalContext?.isTopicShift, true);
+  assert.deepStrictEqual(shiftTurn2.json.contextApplied.retrievalContext?.resolvedEntities, []);
+  assert.deepStrictEqual(shiftTurn2.json.contextApplied.retrievalContext?.citedVerseIds, []);
+  assert.strictEqual(shiftTurn2.json.scholarlyResponse.inScope, true);
+  await verifyAllCitationsExist(shiftTurn2.json.scholarlyResponse.citations, 'T5-4 Topic Shift');
+  assert.strictEqual(
+    shiftTurn2.json.scholarlyResponse.citations[0].shloka.kandaNumber,
+    2,
+    'Topic shift to Bharata sandals must retrieve Ayodhya Kanda without Hanuman/Sundara leakage'
+  );
+  console.log('PASS [Task05-4]: Topic shift cleared prior Hanuman/Lanka context ->', shiftTurn2.json.scholarlyResponse.citations[0].shloka.id);
+
+  // T5-5: New standalone question with no conversation history
+  const convStandalone = await api('/api/conversations', {
+    method: 'POST',
+    body: JSON.stringify({ title: 'Task05 Standalone' }),
+  });
+  assert.strictEqual(convStandalone.status, 201);
+  const convStandaloneId = convStandalone.json.id as string;
+
+  const standaloneTurn = await api(`/api/conversations/${convStandaloneId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content: 'Describe Shabari offering berries to Rama.' }),
+  });
+  assert.strictEqual(standaloneTurn.status, 201);
+  assert.strictEqual(standaloneTurn.json.contextApplied.usedPriorContext, false);
+  assert.strictEqual(standaloneTurn.json.contextApplied.retrievalContext?.isFollowUp, false);
+  assert.strictEqual(standaloneTurn.json.contextApplied.retrievalContext?.isTopicShift, false);
+  assert.strictEqual(standaloneTurn.json.scholarlyResponse.inScope, true);
+  await verifyAllCitationsExist(standaloneTurn.json.scholarlyResponse.citations, 'T5-5 Standalone');
+  console.log('PASS [Task05-5]: Standalone first turn answered cleanly with verified citations');
+
+  // T5-6: Explicitly named entity overriding an unrelated previous topic
+  const overrideTurn = await api(`/api/conversations/${convStandaloneId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content: 'Explain Vibhishana saranagati.' }),
+  });
+  assert.strictEqual(overrideTurn.status, 201);
+  assert.strictEqual(overrideTurn.json.contextApplied.usedPriorContext, false);
+  assert.strictEqual(overrideTurn.json.contextApplied.retrievalContext?.isTopicShift, true);
+  assert.strictEqual(overrideTurn.json.scholarlyResponse.inScope, true);
+  await verifyAllCitationsExist(overrideTurn.json.scholarlyResponse.citations, 'T5-6 Entity Override');
+  assert.ok(
+    overrideTurn.json.scholarlyResponse.citations.some(
+      (c: { shloka: { kandaNumber: number } }) => c.shloka.kandaNumber === 6
+    ),
+    'Explicit Vibhishana saranagati query must include Yuddha Kanda (6) evidence'
+  );
+  assert.ok(
+    overrideTurn.json.scholarlyResponse.citations[0].matchedTerms.some((t: string) =>
+      t.includes('vib')
+    ),
+    'Lead citation must explicitly match Vibhishana rather than prior Shabari context'
+  );
+  assert.ok(
+    !overrideTurn.json.scholarlyResponse.citations.some(
+      (c: { shloka: { kandaNumber: number } }) => c.shloka.kandaNumber === 3
+    ),
+    'Prior Shabari (Aranya Kanda) topic must not leak into explicit Vibhishana saranagati query'
+  );
+  console.log('PASS [Task05-6]: Explicitly named entity overrode prior Shabari topic ->', overrideTurn.json.scholarlyResponse.citations[0].shloka.id);
+
+  // T5-9: Conversation history remains unchanged after contextual query interpretation
+  const [reloadEvent, reloadBharata, reloadVerse, reloadShift] = await Promise.all([
+    api(`/api/conversations/${convEventId}`),
+    api(`/api/conversations/${convBharataId}`),
+    api(`/api/conversations/${convVerseId}`),
+    api(`/api/conversations/${convShiftId}`),
+  ]);
+  const extractUserTexts = (r: { json: { messages: Array<{ role: string; content: string }> } }) =>
+    r.json.messages.filter((m) => m.role === 'user').map((m) => m.content);
+
+  assert.deepStrictEqual(extractUserTexts(reloadEvent), [
+    'How did Ravana abduct Sita?',
+    'What happened immediately after that?',
+  ]);
+  assert.deepStrictEqual(extractUserTexts(reloadBharata), [
+    'Tell me about Bharata.',
+    'What did he do after Rama refused to return?',
+  ]);
+  assert.deepStrictEqual(extractUserTexts(reloadVerse), [
+    'Explain 1.1.100',
+    'What is the significance of the next verse?',
+    'Explain 1.2.15',
+    'What is the significance of the next verse?',
+  ]);
+  assert.deepStrictEqual(extractUserTexts(reloadShift), [
+    "Explain Hanuman's journey to Lanka.",
+    "What is the significance of Bharata's sandals?",
+  ]);
+  console.log('PASS [Task05-9]: Original user questions preserved verbatim across all contextual conversations');
+
+  // Clean up Task 05 temporary test conversations
+  await Promise.all([
+    api(`/api/conversations/${convEventId}`, { method: 'DELETE' }),
+    api(`/api/conversations/${convBharataId}`, { method: 'DELETE' }),
+    api(`/api/conversations/${convVerseId}`, { method: 'DELETE' }),
+    api(`/api/conversations/${convShiftId}`, { method: 'DELETE' }),
+    api(`/api/conversations/${convStandaloneId}`, { method: 'DELETE' }),
+  ]);
+
+  // T5-7: Missing or invalid previous citation metadata never crashes or fabricates citations
+  const tmpBadCiteDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ramayana-bad-cite-'));
+  try {
+    const badMgr = new ConversationManager({ storageDir: tmpBadCiteDir });
+    const fakeConv: ConversationRecord = {
+      id: 'testbadcite1',
+      title: 'Corrupted Citation Metadata',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      maxMessages: 20,
+      messages: [
+        {
+          id: 'u1',
+          conversationId: 'testbadcite1',
+          role: 'user',
+          content: 'Explain verse',
+          timestamp: '2026-01-01T00:00:00.000Z',
+        },
+        {
+          id: 'a1',
+          conversationId: 'testbadcite1',
+          role: 'assistant',
+          kind: 'scholarly',
+          content: 'Corrupted metadata',
+          timestamp: '2026-01-01T00:00:01.000Z',
+          scholarlyResponse: {
+            query: 'Explain verse',
+            detectedLanguage: 'en',
+            detectedScript: 'latin',
+            inScope: true,
+            confidence: 0.9,
+            thesis: 'Corrupted citation test',
+            exposition: [],
+            citations: [
+              {
+                shloka: {
+                  id: '9.999.999',
+                  kandaId: 'invalid_kanda' as unknown as ConversationRecord['messages'][0]['scholarlyResponse'] extends never ? never : any,
+                  kandaNumber: 99,
+                  kandaName: 'Invalid Kanda',
+                  sarga: -5,
+                  shloka: -1,
+                  sanskritDevanagari: '',
+                  sanskritIAST: '',
+                  sanskritTeluguScript: '',
+                  wordByWord: '',
+                  englishTranslation: '',
+                  sources: ['venkatreddy'],
+                },
+                citationLabel: 'Invalid 99',
+                score: 100,
+                matchedTerms: [],
+                matchReason: 'Corrupted',
+              },
+              null as unknown as any,
+            ],
+            analysisTrace: {
+              canonicalTokens: [],
+              directCitationMatch: null,
+              corpusCoverageCount: 0,
+              processingMs: 1,
+            },
+          },
+        },
+      ],
+    };
+
+    const badCtxRes = badMgr.resolveConversationalContext(
+      fakeConv,
+      'What is the significance of the next verse?'
+    );
+    assert.strictEqual(badCtxRes.ambiguous, false);
+    assert.strictEqual(badCtxRes.retrievalContext?.sequenceHint, 'next_verse');
+    assert.deepStrictEqual(badCtxRes.retrievalContext?.sargaRefs, [], 'Invalid kanda/sarga must be filtered out');
+    assert.deepStrictEqual(badCtxRes.retrievalContext?.kandaNumbers, [], 'Invalid kandaNumber must be filtered out');
+    assert.ok(
+      !badCtxRes.effectiveQuery.includes('9.999.1000'),
+      'ConversationManager must never fabricate incremented verse IDs'
+    );
+
+    if (!ramayanaEngine.isReady()) {
+      ramayanaEngine.loadCorpus(path.resolve(process.cwd(), 'data'));
+    }
+    const engineBadRes = ramayanaEngine.query(
+      badCtxRes.effectiveQuery,
+      'en',
+      badCtxRes.retrievalContext
+    );
+    assert.strictEqual(
+      engineBadRes.inScope,
+      false,
+      'Engine must reject unverified next-verse request when citation metadata does not exist in corpus'
+    );
+    assert.strictEqual(engineBadRes.citations.length, 0);
+    console.log('PASS [Task05-7]: Missing/invalid citation metadata handled safely without inventing verse IDs');
+  } finally {
+    fs.rmSync(tmpBadCiteDir, { recursive: true, force: true });
+  }
 
   // Emit convAId so Phase 2 (after server restart) can verify persistence across restart!
   console.log(`PERSIST_CHECK_ID=${convAId}`);
