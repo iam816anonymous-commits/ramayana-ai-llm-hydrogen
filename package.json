@@ -12,6 +12,7 @@
     "lint": "tsc --noEmit",
     "test:conversations": "tsx scripts/testConversations.ts",
     "test:safety": "tsx scripts/testSafety.ts",
+    "test:synthesis": "tsx scripts/testSynthesis.ts",
     "eval": "tsx scripts/runEvaluation.ts"
   },
   "dependencies": {

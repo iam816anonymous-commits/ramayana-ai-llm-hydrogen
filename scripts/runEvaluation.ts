@@ -631,6 +631,26 @@ function runEvaluation() {
   for (const f of unsupportedAnswerFailures.slice(0, 3)) humanSampleIds.add(f.id);
   for (const m of retrievalMisses.slice(0, 4)) humanSampleIds.add(m.id);
 
+  const evalDir = path.join(rootDir, 'evaluation');
+  const resultsFileName = isV2 ? 'results.v2.json' : 'results.json';
+  const reviewFileName = isV2 ? 'human_review.v2.json' : 'human_review.json';
+  const reportFileName = isV2 ? 'REPORT.v2.md' : 'REPORT.md';
+
+  const existingReviewMap = new Map<string, any>();
+  const reviewFilePath = path.join(evalDir, reviewFileName);
+  if (fs.existsSync(reviewFilePath)) {
+    try {
+      const prevReview = JSON.parse(fs.readFileSync(reviewFilePath, 'utf8'));
+      for (const s of prevReview.samples || []) {
+        if (s?.id && s?.humanReview) {
+          existingReviewMap.set(s.id, s);
+        }
+      }
+    } catch {
+      // Ignore malformed prior review sheet
+    }
+  }
+
   const itemById = new Map(benchmark.items.map((i) => [i.id, i]));
   const humanReviewSheet = {
     version: '1.0.0',
@@ -645,35 +665,42 @@ function runEvaluation() {
     },
     samples: outcomes
       .filter((o) => humanSampleIds.has(o.id))
-      .map((o) => ({
-        id: o.id,
-        kandaNumber: o.kandaNumber,
-        language: o.language,
-        category: o.category,
-        query: o.query,
-        referenceSummary: itemById.get(o.id)?.referenceSummary || '',
-        exactExpectedVerseIds: o.exactExpectedVerseIds,
-        actualInScope: o.inScope,
-        actualLeadCitationId: o.leadCitationId,
-        actualRetrievedIds: o.retrievedIds,
-        actualThesis: o.thesis,
-        mechanicalCitationErrors: o.citationIntegrityErrors,
-        humanReview: {
-          factualCorrectness_1_to_5: null,
-          relevance_1_to_5: null,
-          evidenceCoverage_1_to_5: null,
-          unsupportedClaimsPresent: null,
-          languageAndTransliterationQuality_1_to_5: null,
-          reviewerNotes: '',
-        },
-      })),
+      .map((o) => {
+        const prev = existingReviewMap.get(o.id);
+        const canPreserveReview =
+          prev &&
+          prev.actualLeadCitationId === o.leadCitationId &&
+          prev.actualThesis === o.thesis &&
+          prev.humanReview?.factualCorrectness_1_to_5 !== null;
+        return {
+          id: o.id,
+          kandaNumber: o.kandaNumber,
+          language: o.language,
+          category: o.category,
+          query: o.query,
+          referenceSummary: itemById.get(o.id)?.referenceSummary || '',
+          exactExpectedVerseIds: o.exactExpectedVerseIds,
+          actualInScope: o.inScope,
+          actualConfidence: o.confidence,
+          actualLeadCitationId: o.leadCitationId,
+          actualRetrievedIds: o.retrievedIds,
+          actualThesis: o.thesis,
+          mechanicalCitationErrors: o.citationIntegrityErrors,
+          humanReview: canPreserveReview
+            ? prev.humanReview
+            : {
+                factualCorrectness_1_to_5: null,
+                relevance_1_to_5: null,
+                evidenceCoverage_1_to_5: null,
+                unsupportedClaimsPresent: null,
+                languageAndTransliterationQuality_1_to_5: null,
+                reviewerNotes: '',
+              },
+        };
+      }),
   };
 
   // Write results & human_review
-  const evalDir = path.join(rootDir, 'evaluation');
-  const resultsFileName = isV2 ? 'results.v2.json' : 'results.json';
-  const reviewFileName = isV2 ? 'human_review.v2.json' : 'human_review.json';
-  const reportFileName = isV2 ? 'REPORT.v2.md' : 'REPORT.md';
 
   fs.writeFileSync(
     path.join(evalDir, resultsFileName),
@@ -681,7 +708,7 @@ function runEvaluation() {
     'utf8'
   );
   fs.writeFileSync(
-    path.join(evalDir, reviewFileName),
+    reviewFilePath,
     JSON.stringify(humanReviewSheet, null, 2) + '\n',
     'utf8'
   );

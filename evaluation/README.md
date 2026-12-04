@@ -1,5 +1,7 @@
 # Ramayana AI Hydrogen — Evaluation & Conversation Reliability Framework (Task 06)
 
+> **Master Plan**: See [`docs/MASTER_ROADMAP.md`](../docs/MASTER_ROADMAP.md) for the active two-track product & engineering roadmap, current baseline status (Tasks 01–07 completed), and benchmark policy.
+
 ## 1. Purpose & Scope
 
 This evaluation suite measures the **factual accuracy, retrieval quality, conversational continuity, citation integrity, and corpus-groundedness** of the existing Ādikāvya / Ramayana AI Hydrogen system without replacing its retrieval architecture (`BM25F + SGNS + MLP + Thematic Anchors`) or introducing external LLMs.

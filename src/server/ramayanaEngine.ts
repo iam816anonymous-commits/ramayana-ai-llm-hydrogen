@@ -25,6 +25,7 @@ import {
   validatePostRetrievalEvidence,
   type SafetyRejectionReason,
 } from './safetyValidator';
+import { auditSynthesisEvidence } from './synthesisAudit';
 
 interface IndexedFields {
   english: string[];
@@ -783,7 +784,8 @@ export class RamayanaScholarEngine {
             canonicalTokens: queryTokens,
             directCitationMatch: nextVerse.id,
             evidence: seqHits,
-            thematicNote: `Sequential verse continuation immediately following ${anchor.kandaName} ${anchor.sarga}.${anchor.shloka}.`,
+            isSequentialContinuation: true,
+            sequenceAnchorLabel: `${anchor.kandaName} ${anchor.sarga}.${anchor.shloka}`,
             neuralPred,
             t0,
           });
@@ -1045,7 +1047,7 @@ export class RamayanaScholarEngine {
       canonicalTokens: queryTokens,
       directCitationMatch: null,
       evidence: evidenceValidation.verifiedEvidence,
-      thematicNote: evidenceValidation.safeThematicNote,
+      isSequentialContinuation: false,
       neuralPred,
       t0,
     });
@@ -1170,6 +1172,8 @@ export class RamayanaScholarEngine {
     directCitationMatch: string | null;
     evidence: CitationEvidence[];
     thematicNote?: string;
+    isSequentialContinuation?: boolean;
+    sequenceAnchorLabel?: string;
     neuralPred?: ReturnType<typeof ramayanaNeuralModel.predict>;
     t0: number;
   }): ScholarlyResponse {
@@ -1180,7 +1184,8 @@ export class RamayanaScholarEngine {
       canonicalTokens,
       directCitationMatch,
       evidence,
-      thematicNote,
+      isSequentialContinuation = false,
+      sequenceAnchorLabel,
       neuralPred,
       t0,
     } = params;
@@ -1198,13 +1203,44 @@ export class RamayanaScholarEngine {
           }
         : undefined;
 
-    const lead = evidence[0];
+    const audit = auditSynthesisEvidence({
+      query,
+      detectedLanguage,
+      canonicalTokens,
+      directCitationMatch,
+      isSequentialContinuation,
+      evidence,
+    });
+
+    const primaryList = audit.primaryEvidence.length > 0 ? audit.primaryEvidence : evidence.slice(0, 1);
+    const supplementaryList = audit.supplementaryEvidence.slice(0, 3);
+    const lead = primaryList[0];
     const leadVerse = lead.shloka;
-    const secondaryVerses = evidence.slice(1, 4);
-    const allIds = evidence.map((e) => e.shloka.id);
+    const topRetrieved = evidence[0];
+    const primaryIds = primaryList.map((e) => e.shloka.id);
+    const confidence = audit.calibratedConfidence;
+
+    const normalizeQuoteText = (text: string): string => {
+      let clean = text.replace(/\s+/g, ' ').trim();
+      if (
+        (clean.startsWith('"') && clean.endsWith('"')) ||
+        (clean.startsWith('“') && clean.endsWith('”'))
+      ) {
+        clean = clean.slice(1, -1).trim();
+      }
+      clean = clean.replace(/"([^"]+)"/g, "'$1'").replace(/“([^”]+)”/g, "'$1'");
+      clean = clean.replace(/^["“]+|["”]+$/g, '').trim();
+      return clean;
+    };
+
+    const truncateQuote = (text: string, maxLen = 220): string => {
+      const clean = normalizeQuoteText(text);
+      if (clean.length <= maxLen) return clean;
+      return `${clean.slice(0, maxLen - 1).trimEnd()}…`;
+    };
 
     const lexicalGlosses: string[] = [];
-    for (const ev of evidence.slice(0, 3)) {
+    for (const ev of primaryList.slice(0, 2)) {
       if (ev.shloka.wordByWord) {
         const cleanGloss = ev.shloka.wordByWord
           .split(/[,;]/)
@@ -1226,13 +1262,73 @@ export class RamayanaScholarEngine {
     };
     const attestedRepos = Array.from(sourceSet).map((s) => sourceLabels[s] || s);
 
-    const confidence = Math.min(0.99, Math.max(0.45, Number((lead.score / 45).toFixed(2))));
+    const kandaDisplayNames: Record<number, string> = {
+      1: 'Bāla Kāṇḍa',
+      2: 'Ayodhyā Kāṇḍa',
+      3: 'Araṇya Kāṇḍa',
+      4: 'Kiṣkindhā Kāṇḍa',
+      5: 'Sundara Kāṇḍa',
+      6: 'Yuddha Kāṇḍa',
+      7: 'Uttara Kāṇḍa',
+    };
 
     if (detectedLanguage === 'te') {
-      const teText =
-        leadVerse.teluguTranslation ||
-        `సంస్కృత శ్లోకము (${leadVerse.sanskritTeluguScript}): ${leadVerse.englishTranslation}`;
-      const secondarySummary = secondaryVerses
+      const formatTeVerse = (v: CitationEvidence) =>
+        v.shloka.teluguTranslation
+          ? `${v.shloka.teluguTranslation} [${v.citationLabel}]`
+          : `సంస్కృత శ్లోకము (${v.shloka.sanskritTeluguScript}) — ఆంగ్ల మూల భావము: ${v.shloka.englishTranslation} [${v.citationLabel}]`;
+
+      const primaryTeBodyParts = primaryList.map(formatTeVerse);
+      const requestedKandaTe =
+        audit.requestedKandas.length > 0
+          ? audit.requestedKandas.map((k) => kandaDisplayNames[k] || `కాండ ${k}`).join(', ')
+          : '';
+      const missingEntTe =
+        audit.missingQueryEntityNames.length > 0
+          ? `ప్రశ్నలో పేర్కొన్న ప్రధాన పాత్రలు/అంశాలు (${audit.missingQueryEntityNames.join(', ')}) ఈ శ్లోకంలో స్పష్టంగా నిర్ధారించబడలేదు.`
+          : '';
+
+      if (audit.overallAlignment === 'partial' || audit.overallAlignment === 'weak') {
+        const caveatParts: string[] = [];
+        if (requestedKandaTe && leadVerse.kandaNumber !== audit.requestedKandas[0]) {
+          caveatParts.push(
+            `గమనిక: మీరు అడిగిన ${requestedKandaTe}కు బదులుగా పై శ్లోకము ${leadVerse.kandaName} లోనిది.`
+          );
+        }
+        if (missingEntTe) caveatParts.push(missingEntTe);
+        if (caveatParts.length > 0) {
+          primaryTeBodyParts.push(caveatParts.join(' '));
+        }
+      }
+
+      const teThesis =
+        audit.overallAlignment === 'direct'
+          ? sequenceAnchorLabel
+            ? `${sequenceAnchorLabel} తదుపరి శ్లోక క్రమముగా ${leadVerse.kandaName} (${leadVerse.sarga}వ సర్గ, ${leadVerse.shloka}వ శ్లోకము) ప్రత్యక్ష ఆధారముగా చూపబడినది.`
+            : `వాల్మీకి రామాయణంలోని ${leadVerse.kandaName} (${leadVerse.sarga}వ సర్గ, ${leadVerse.shloka}వ శ్లోకము) ప్రత్యక్ష శ్లోక ఆధారముగా చూపబడినది.`
+          : audit.overallAlignment === 'strong'
+            ? `వాల్మీకి రామాయణంలోని ${leadVerse.kandaName} (${leadVerse.sarga}వ సర్గ, ${leadVerse.shloka}వ శ్లోకము) ఆధారంగా ఈ ప్రశ్నకు ప్రామాణికమైన ప్రస్తావన లభించినది${
+                primaryList.length > 1
+                  ? ` (అనుసంధాన శ్లోకములు: ${primaryList
+                      .slice(1)
+                      .map((p) => `${p.shloka.kandaName} ${p.shloka.sarga}.${p.shloka.shloka}`)
+                      .join(', ')})`
+                  : ''
+              }.`
+            : audit.overallAlignment === 'partial'
+              ? lead.shloka.id !== topRetrieved.shloka.id
+                ? `శోధనలో ముందుగా వచ్చిన ${topRetrieved.citationLabel} ప్రశ్నలోని అన్ని అంశాలతో పూర్తిగా సరిపోలడం లేదు; అందుబాటులో ఉన్న ${leadVerse.kandaName} (${leadVerse.sarga}వ సర్గ, ${leadVerse.shloka}వ శ్లోకము) పాక్షికంగా మాత్రమే దగ్గరగా ఉన్నది (పూర్తి నిర్ణయాత్మక ఆధారము కాదు).`
+                : `వాల్మీకి రామాయణంలోని ${leadVerse.kandaName} (${leadVerse.sarga}వ సర్గ, ${leadVerse.shloka}వ శ్లోకము) ఈ ప్రశ్నకు పాక్షికమైన ప్రస్తావన మాత్రమే అందిస్తున్నది; ప్రశ్నలోని అన్ని అంశాలు పూర్తిగా నిర్ధారించబడలేదు.`
+              : `ప్రస్తుత శోధనలో లభించిన ${leadVerse.kandaName} (${leadVerse.sarga}వ సర్గ, ${leadVerse.shloka}వ శ్లోకము) మరియు ఇతర శ్లోకాలు కేవలం ప్రాథమిక పద-సరిపోలికలు మాత్రమే; ఇవి మీ నిర్దిష్ట ప్రశ్నకు ప్రత్యక్ష ప్రామాణిక సమాధానముగా నిర్ధారించబడలేదు.`;
+
+      const primaryHeadingTe =
+        audit.overallAlignment === 'direct' || audit.overallAlignment === 'strong'
+          ? 'ప్రాథమిక శ్లోక ప్రమాణము మరియు తాత్పర్యము'
+          : audit.overallAlignment === 'partial'
+            ? 'సమీప శ్లోక సూచన (పాక్షిక సరిపోలిక)'
+            : 'సంభావ్య పద-సరిపోలిక (ప్రత్యక్ష ఆధారము నిర్ధారించబడలేదు)';
+
+      const supplementarySummaryTe = supplementaryList
         .map(
           (ev) =>
             `[${ev.citationLabel}] ${ev.shloka.teluguTranslation || ev.shloka.englishTranslation}`
@@ -1245,19 +1341,22 @@ export class RamayanaScholarEngine {
         detectedScript,
         inScope: true,
         confidence,
-        thesis: `వాల్మీకి రామాయణంలోని ${leadVerse.kandaName} (${leadVerse.sarga}వ సర్గ, ${leadVerse.shloka}వ శ్లోకము) ఆధారంగా ఈ విషయానికి ప్రామాణికమైన ప్రస్తావన లభించినది.${thematicNote ? ' ' + thematicNote : ''}`,
+        thesis: teThesis,
         exposition: [
           {
-            heading: 'మూల శ్లోక ప్రమాణము మరియు తాత్పర్యము',
-            body: `${teText} [${lead.citationLabel}]`,
-            citationIds: [leadVerse.id],
+            heading: primaryHeadingTe,
+            body: primaryTeBodyParts.join(' '),
+            citationIds: primaryIds,
           },
-          ...(secondarySummary
+          ...(supplementarySummaryTe
             ? [
                 {
-                  heading: 'అనుబంధ సర్గ శ్లోక సమన్వయము',
-                  body: secondarySummary,
-                  citationIds: secondaryVerses.map((s) => s.shloka.id),
+                  heading:
+                    audit.overallAlignment === 'direct'
+                      ? 'తదుపరి సందర్భ శ్లోకములు'
+                      : 'అనుబంధ సమాంతర శ్లోకములు (సందర్భ సూచనలు మాత్రమే)',
+                  body: supplementarySummaryTe,
+                  citationIds: supplementaryList.map((s) => s.shloka.id),
                 },
               ]
             : []),
@@ -1265,12 +1364,12 @@ export class RamayanaScholarEngine {
             heading: 'భాషాశాస్త్ర మరియు ప్రతిపదార్థ విశ్లేషణ',
             body:
               lexicalGlosses.length > 0
-                ? `సంస్కృత మూలము తెలుగు లిపిలో: "${leadVerse.sanskritTeluguScript}". ప్రతిపదార్థ సూచనలు — ${lexicalGlosses.join(' | ')}.`
-                : `సంస్కృత మూలము తెలుగు లిపిలో: "${leadVerse.sanskritTeluguScript}" (IAST: ${leadVerse.sanskritIAST}).`,
-            citationIds: [leadVerse.id],
+                ? `సంస్కృత మూలము తెలుగు లిపిలో (${lead.citationLabel}): "${leadVerse.sanskritTeluguScript}". ప్రతిపదార్థ సూచనలు — ${lexicalGlosses.join(' | ')}.`
+                : `సంస్కృత మూలము తెలుగు లిపిలో (${lead.citationLabel}): "${leadVerse.sanskritTeluguScript}" (IAST: ${leadVerse.sanskritIAST}).`,
+            citationIds: primaryIds.slice(0, 2),
           },
         ],
-        linguisticNote: `Devanagari → IAST & Telugu Brahmic alignment verified for ${evidence.length} attested loci.`,
+        linguisticNote: `Devanagari → IAST & Telugu Brahmic alignment verified for ${evidence.length} attested loci (alignment: ${audit.overallAlignment}).`,
         recensionNote: `Cross-verified across: ${attestedRepos.join(' · ')}.`,
         citations: evidence,
         analysisTrace: {
@@ -1285,27 +1384,40 @@ export class RamayanaScholarEngine {
     }
 
     if (detectedLanguage === 'sa') {
+      const saThesis =
+        audit.overallAlignment === 'weak'
+          ? `अस्मिन् विषये उपलब्धः श्लोकः (${leadVerse.kandaName} ${leadVerse.sarga}.${leadVerse.shloka}) केवलं आंशिक-शब्दसाम्याधारितः अस्ति; पूर्णं प्रत्यक्षं प्रमाणं न निश्चितम्।`
+          : `श्रीमद्वाल्मीकिरामायणे ${leadVerse.kandaName} (सर्गः ${leadVerse.sarga}, श्लोकः ${leadVerse.shloka}) इत्यत्र अस्य विषयस्य ${audit.overallAlignment === 'partial' ? 'आंशिकः' : 'प्रामाणिकः'} सन्दर्भः उपलभ्यते।`;
+
       return {
         query,
         detectedLanguage,
         detectedScript,
         inScope: true,
         confidence,
-        thesis: `श्रीमद्वाल्मीकिरामायणे ${leadVerse.kandaName} (सर्गः ${leadVerse.sarga}, श्लोकः ${leadVerse.shloka}) इत्यत्र अस्य विषयस्य प्रामाणिकं प्रमाणं समुपलभ्यते।`,
+        thesis: saThesis,
         exposition: [
           {
-            heading: 'मूलश्लोकः प्रमाणं च',
-            body: `"${leadVerse.sanskritDevanagari}" — [${lead.citationLabel}]. आङ्ग्लानुवादानुसारेण: ${leadVerse.englishTranslation}`,
-            citationIds: [leadVerse.id],
+            heading:
+              audit.overallAlignment === 'direct' || audit.overallAlignment === 'strong'
+                ? 'मूलश्लोकः प्रमाणं च'
+                : 'आंशिक-सन्दर्भश्लोकः',
+            body: primaryList
+              .map(
+                (ev) =>
+                  `"${ev.shloka.sanskritDevanagari}" — [${ev.citationLabel}]. आङ्ग्लानुवादानुसारेण: ${ev.shloka.englishTranslation}`
+              )
+              .join(' '),
+            citationIds: primaryIds,
           },
-          ...(secondaryVerses.length > 0
+          ...(supplementaryList.length > 0
             ? [
                 {
-                  heading: 'संबद्धश्लोकसंदर्भः',
-                  body: secondaryVerses
+                  heading: 'अनुपूरक-श्लोकसंदर्भः',
+                  body: supplementaryList
                     .map((ev) => `[${ev.citationLabel}] ${ev.shloka.sanskritDevanagari}`)
                     .join(' '),
-                  citationIds: secondaryVerses.map((s) => s.shloka.id),
+                  citationIds: supplementaryList.map((s) => s.shloka.id),
                 },
               ]
             : []),
@@ -1325,30 +1437,43 @@ export class RamayanaScholarEngine {
     }
 
     if (detectedLanguage === 'hi') {
+      const hiThesis =
+        audit.overallAlignment === 'weak'
+          ? `वर्तमान खोज में प्राप्त श्लोक (${leadVerse.kandaName} ${leadVerse.sarga}.${leadVerse.shloka}) केवल आंशिक शब्द-साम्य पर आधारित है; यह प्रश्न का प्रत्यक्ष निर्णायक उत्तर सिद्ध नहीं करता।`
+          : `वाल्मीकि रामायण के ${leadVerse.kandaName} (सर्ग ${leadVerse.sarga}, श्लोक ${leadVerse.shloka}) में इस विषय का ${audit.overallAlignment === 'partial' ? 'आंशिक' : 'प्रामाणिक'} उल्लेख प्राप्त होता है।`;
+
       return {
         query,
         detectedLanguage,
         detectedScript,
         inScope: true,
         confidence,
-        thesis: `वाल्मीकि रामायण के ${leadVerse.kandaName} (सर्ग ${leadVerse.sarga}, श्लोक ${leadVerse.shloka}) में इस विषय का प्रामाणिक उल्लेख प्राप्त होता है।`,
+        thesis: hiThesis,
         exposition: [
           {
-            heading: 'प्राथमिक श्लोक एवं भावार्थ',
-            body: `${leadVerse.hindiTranslation || leadVerse.englishTranslation} [${lead.citationLabel}]`,
-            citationIds: [leadVerse.id],
+            heading:
+              audit.overallAlignment === 'direct' || audit.overallAlignment === 'strong'
+                ? 'प्राथमिक श्लोक एवं भावार्थ'
+                : 'आंशिक संदर्भ श्लोक',
+            body: primaryList
+              .map(
+                (ev) =>
+                  `${ev.shloka.hindiTranslation || ev.shloka.englishTranslation} [${ev.citationLabel}]`
+              )
+              .join(' '),
+            citationIds: primaryIds,
           },
-          ...(secondaryVerses.length > 0
+          ...(supplementaryList.length > 0
             ? [
                 {
-                  heading: 'अतिरिक्त शास्त्रीय संदर्भ',
-                  body: secondaryVerses
+                  heading: 'अनुपूरक शास्त्रीय संदर्भ',
+                  body: supplementaryList
                     .map(
                       (ev) =>
                         `[${ev.citationLabel}] ${ev.shloka.hindiTranslation || ev.shloka.englishTranslation}`
                     )
                     .join(' '),
-                  citationIds: secondaryVerses.map((s) => s.shloka.id),
+                  citationIds: supplementaryList.map((s) => s.shloka.id),
                 },
               ]
             : []),
@@ -1367,57 +1492,123 @@ export class RamayanaScholarEngine {
       };
     }
 
-    const sargaContext = leadVerse.sargaHeading
-      ? ` Within the narrative framing of ${leadVerse.kandaName}, Sarga ${leadVerse.sarga} ("${leadVerse.sargaHeading}"),`
-      : ` In ${leadVerse.kandaName}, Sarga ${leadVerse.sarga},`;
+    // English Scholarly Synthesis
+    const missingDetailsEn: string[] = [];
+    if (audit.requestedKandas.length > 0 && !audit.requestedKandas.includes(leadVerse.kandaNumber)) {
+      const reqNames = audit.requestedKandas.map((k) => kandaDisplayNames[k] || `Kāṇḍa ${k}`).join(' / ');
+      missingDetailsEn.push(`requested ${reqNames} vs. retrieved ${leadVerse.kandaName}`);
+    }
+    if (audit.missingQueryEntityNames.length > 0) {
+      missingDetailsEn.push(`unconfirmed entities: ${audit.missingQueryEntityNames.join(', ')}`);
+    }
+    if (audit.missingConceptLabels.length > 0) {
+      missingDetailsEn.push(`unconfirmed query focus: ${audit.missingConceptLabels.join('; ')}`);
+    }
 
-    const primaryBody = `${sargaContext} verse ${leadVerse.shloka} directly states: "${leadVerse.englishTranslation}" [${lead.citationLabel}].${
-      leadVerse.englishSecondary
-        ? ` The parallel recension renders this passage as: "${leadVerse.englishSecondary}"`
-        : ''
-    }`;
+    const formatPrimaryWitnessEn = (ev: CitationEvidence, idx: number): string => {
+      const v = ev.shloka;
+      const prefix =
+        idx === 0
+          ? v.sargaHeading
+            ? `Within ${v.kandaName}, Sarga ${v.sarga} ("${v.sargaHeading}"), verse ${v.shloka} states:`
+            : `In ${v.kandaName}, Sarga ${v.sarga}, verse ${v.shloka} states:`
+          : `Also aligned at [${ev.citationLabel}]${v.sargaHeading ? ` ("${v.sargaHeading}")` : ''}:`;
+      const recensionExtra =
+        idx === 0 && v.englishSecondary
+          ? ` The parallel recension renders this passage as: "${normalizeQuoteText(v.englishSecondary)}"`
+          : '';
+      return `${prefix} "${normalizeQuoteText(v.englishTranslation)}" [${ev.citationLabel}].${recensionExtra}`;
+    };
 
-    const corroboratingLines = secondaryVerses
+    const primaryBodyPartsEn = primaryList.map(formatPrimaryWitnessEn);
+    if (
+      (audit.overallAlignment === 'partial' || audit.overallAlignment === 'weak') &&
+      missingDetailsEn.length > 0
+    ) {
+      primaryBodyPartsEn.push(
+        `Alignment note: this passage only partially matches the specific inquiry (${missingDetailsEn.join('; ')}).`
+      );
+    }
+
+    let enThesis = '';
+    if (audit.overallAlignment === 'direct') {
+      enThesis = sequenceAnchorLabel
+        ? `Directly following ${sequenceAnchorLabel}, ${lead.citationLabel} states: "${truncateQuote(leadVerse.englishTranslation)}"`
+        : `In ${lead.citationLabel}${leadVerse.sargaHeading ? ` ("${leadVerse.sargaHeading}")` : ''}, the Vālmīki Rāmāyaṇa states: "${truncateQuote(leadVerse.englishTranslation)}"`;
+    } else if (audit.overallAlignment === 'strong') {
+      const coPrimaryNote =
+        primaryList.length > 1
+          ? ` (supported by ${primaryList
+              .slice(1)
+              .map((p) => p.citationLabel)
+              .join(', ')})`
+          : '';
+      enThesis = `In ${lead.citationLabel}${coPrimaryNote}, the Vālmīki Rāmāyaṇa directly addresses this inquiry: "${truncateQuote(leadVerse.englishTranslation)}"`;
+    } else if (audit.overallAlignment === 'partial') {
+      if (audit.leadWasWeakOrMismatched && lead.shloka.id !== topRetrieved.shloka.id) {
+        enThesis = `Top-ranked lexical retrieval surfaced ${topRetrieved.citationLabel}, which only tangentially touches the query; within the retrieved set, ${lead.citationLabel} aligns more closely (${truncateQuote(leadVerse.englishTranslation, 175)}), though key query specifics remain only partially confirmed.`;
+      } else {
+        enThesis = `Retrieved evidence at ${lead.citationLabel} provides only partial alignment with your specific inquiry${missingDetailsEn.length > 0 ? ` (${missingDetailsEn.join('; ')})` : ''}: "${truncateQuote(leadVerse.englishTranslation, 175)}"`;
+      }
+    } else {
+      enThesis = `Retrieved passages led by ${lead.citationLabel} represent tentative lexical matches and do not directly confirm ${
+        missingDetailsEn.length > 0 ? missingDetailsEn.join(' or ') : 'the specific event or entities asked'
+      }; treat ${lead.citationLabel} as unconfirmed context rather than an authoritative answer.`;
+    }
+
+    const supplementaryLinesEn = supplementaryList
       .map((ev) => {
-        const snippet = ev.shloka.englishTranslation || ev.shloka.teluguTranslation || '';
-        return `Further attestation appears at [${ev.citationLabel}], which records: "${snippet}"`;
+        const snippet = normalizeQuoteText(
+          ev.shloka.englishTranslation || ev.shloka.teluguTranslation || ''
+        );
+        const lexicalNote =
+          ev.shloka.id === topRetrieved.shloka.id && lead.shloka.id !== topRetrieved.shloka.id
+            ? ' (top-ranked lexical hit; misaligned with primary locus)'
+            : '';
+        return `[${ev.citationLabel}]${lexicalNote}: "${snippet}"`;
       })
       .join(' ');
 
     const linguisticBody =
       lexicalGlosses.length > 0
-        ? `The Sanskrit textual witness reads "${leadVerse.sanskritIAST}" (Telugu script: "${leadVerse.sanskritTeluguScript}"). Key pratipadārtha (word-by-word) lexical anchors include ${lexicalGlosses.join('; ')}.`
-        : `The Sanskrit textual witness reads "${leadVerse.sanskritIAST}" (Telugu script: "${leadVerse.sanskritTeluguScript}"), aligned directly from Devanagari "${leadVerse.sanskritDevanagari}".`;
+        ? `The primary Sanskrit witness (${lead.citationLabel}) reads "${leadVerse.sanskritIAST}" (Telugu script: "${leadVerse.sanskritTeluguScript}"). Key pratipadārtha (word-by-word) lexical anchors include ${lexicalGlosses.join('; ')}.`
+        : `The primary Sanskrit witness (${lead.citationLabel}) reads "${leadVerse.sanskritIAST}" (Telugu script: "${leadVerse.sanskritTeluguScript}"), aligned directly from Devanagari "${leadVerse.sanskritDevanagari}".`;
+
+    const primaryHeadingEn =
+      audit.overallAlignment === 'direct' || audit.overallAlignment === 'strong'
+        ? 'Primary Textual Witness'
+        : audit.overallAlignment === 'partial'
+          ? 'Closest Query-Aligned Passage (Partial Match)'
+          : 'Tentative Retrieval Match (Unconfirmed Relevance)';
+
+    const supplementaryHeadingEn =
+      audit.overallAlignment === 'direct'
+        ? 'Immediate Sequential & Sarga Context'
+        : audit.overallAlignment === 'strong'
+          ? 'Supplementary Corpus Parallels'
+          : 'Additional Retrieved Passages (Lexical Context Only)';
 
     const exposition: ScholarlyResponse['exposition'] = [
       {
-        heading: 'Primary Textual Witness',
-        body: primaryBody.trim(),
-        citationIds: [leadVerse.id],
+        heading: primaryHeadingEn,
+        body: primaryBodyPartsEn.join(' ').trim(),
+        citationIds: primaryIds,
       },
     ];
 
-    if (corroboratingLines) {
+    if (supplementaryLinesEn) {
       exposition.push({
-        heading: 'Corroborating Canonical Passages',
-        body: corroboratingLines,
-        citationIds: secondaryVerses.map((s) => s.shloka.id),
+        heading: supplementaryHeadingEn,
+        body: supplementaryLinesEn,
+        citationIds: supplementaryList.map((s) => s.shloka.id),
       });
     }
 
     exposition.push({
       heading: 'Philological & Transliteration Apparatus',
       body: linguisticBody,
-      citationIds: allIds.slice(0, 3),
+      citationIds: primaryIds.slice(0, 2),
     });
-
-    const thesis = thematicNote
-      ? `Across the Vālmīki Rāmāyaṇa, ${thematicNote} The strongest primary textual locus for your inquiry is ${lead.citationLabel}.`
-      : `Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in ${lead.citationLabel}${
-          secondaryVerses.length > 0
-            ? `, corroborated by ${secondaryVerses.map((s) => s.citationLabel).join(', ')}.`
-            : '.'
-        }`;
 
     return {
       query,
@@ -1425,9 +1616,9 @@ export class RamayanaScholarEngine {
       detectedScript,
       inScope: true,
       confidence,
-      thesis,
+      thesis: enThesis,
       exposition,
-      linguisticNote: `Query canonicalized via lossless Devanagari/IAST/Telugu phonetic mapping (${canonicalTokens.slice(0, 6).join(', ') || leadVerse.id}).`,
+      linguisticNote: `Query canonicalized via lossless Devanagari/IAST/Telugu phonetic mapping (${canonicalTokens.slice(0, 6).join(', ') || leadVerse.id}; synthesis alignment: ${audit.overallAlignment}).`,
       recensionNote: `Cross-referenced across ${attestedRepos.join(' · ')}.`,
       citations: evidence,
       analysisTrace: {

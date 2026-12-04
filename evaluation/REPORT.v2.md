@@ -132,22 +132,22 @@ Total answerable items with **0 hits in top 5** (even including `supportingVerse
 ### Representative Failure Analysis
 - **B07 (en, Kāṇḍa 1, `multi_verse`)**: "How did Rama break Shiva's bow before Janaka and marry Sita in the presence of Agni?"
   - Expected: `1.67.15, 1.67.17, 1.73.25` | Retrieved: `1.71.17, 1.66.7, 1.67.2, 1.66.8, 7.21.42` | In-Scope: `true`
-  - Lead Thesis: Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Bāla Kāṇḍa 71.17, corroborated by Bāla Kāṇḍa 66.7, Bāla Kāṇḍa 67.2, Bāla Kāṇḍa 66.8.
+  - Lead Thesis: Retrieved evidence at Bāla Kāṇḍa 71.17 provides only partial alignment with your specific inquiry (unconfirmed query focus: breaking Shiva’s bow / wedding before Agni): "He (Sudhanva) sent me a message: 'give me the great bow of Siva and the lotuseyed maiden Sita'."
 - **B08 (te, Kāṇḍa 1, `direct_factual`)**: "వాల్మీకి మహర్షి నారదుడిని సకల సద్గుణసంపన్నుడైన పురుషుని గురించి ఏమని అడిగారు?"
   - Expected: `1.1.1, 1.1.2` | Retrieved: `4.43.50, 2.45.3, 3.31.15, 7.17.22, 2.14.25` | In-Scope: `true`
-  - Lead Thesis: వాల్మీకి రామాయణంలోని Kiṣkindhā Kāṇḍa (43వ సర్గ, 50వ శ్లోకము) ఆధారంగా ఈ విషయానికి ప్రామాణికమైన ప్రస్తావన లభించినది.
+  - Lead Thesis: ప్రస్తుత శోధనలో లభించిన Kiṣkindhā Kāṇḍa (43వ సర్గ, 50వ శ్లోకము) మరియు ఇతర శ్లోకాలు కేవలం ప్రాథమిక పద-సరిపోలికలు మాత్రమే; ఇవి మీ నిర్దిష్ట ప్రశ్నకు ప్రత్యక్ష ప్రామాణిక సమాధానముగా నిర్ధారించబడలేదు.
 - **A01 (en, Kāṇḍa 2, `direct_factual`)**: "What were the two boons Kaikeyi demanded from King Dasharatha in Ayodhya Kanda?"
   - Expected: `2.11.24, 2.11.26` | Retrieved: `6.131.23, 2.34.26, 2.11.1, 2.107.6, 2.107.5` | In-Scope: `true`
-  - Lead Thesis: Across the Vālmīki Rāmāyaṇa, Kaikeyī’s two boons (Ayodhyā 11), Bharata’s journey to Citrakūṭa (Ayodhyā 99), the reception of Rāma’s pādukās (Ayodhyā 112), and his austere regency at Nandigrāma (Ayodhyā 115). The strongest primary textual locus for your inquiry is Yuddha Kāṇḍa 131.23.
+  - Lead Thesis: Top-ranked lexical retrieval surfaced Yuddha Kāṇḍa 131.23, which only tangentially touches the query; within the retrieved set, Ayodhyā Kāṇḍa 107.6 aligns more closely (Thereafter, O tiger among men, your illustrious mother of fair complexion, under oath demanded of that best of men, king Dasaratha, the two boons, namely kingdom for you and…), though key query specifics remain only partially confirmed.
 - **A04 (en, Kāṇḍa 2, `event_sequence`)**: "Who accompanied Rama up to the boat before Rama crossed the river with the boatmen?"
   - Expected: `2.52.80` | Retrieved: `1.24.4, 6.62.14, 3.8.1, 6.33.16, 4.11.65` | In-Scope: `true`
-  - Lead Thesis: Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Bāla Kāṇḍa 24.4, corroborated by Yuddha Kāṇḍa 62.14, Araṇya Kāṇḍa 8.1, Yuddha Kāṇḍa 33.16.
+  - Lead Thesis: Retrieved evidence at Bāla Kāṇḍa 24.4 provides only partial alignment with your specific inquiry (unconfirmed query focus: boat / boatmen crossing): "'Be it so', said Viswamitra and paid respect to all those sages. And accompanied by them (Rama and Lakshmana), crossed the river flowing towards the sea."
 - **A08 (te, Kāṇḍa 2, `direct_factual`)**: "కైకేయి దశరథ మహారాజును కోరిన రెండు వరాలు ఏమిటి?"
   - Expected: `2.11.24, 2.11.26` | Retrieved: `1.77.17, 2.38.3, 2.8.22, 1.16.23, 2.64.78` | In-Scope: `true`
-  - Lead Thesis: వాల్మీకి రామాయణంలోని Bāla Kāṇḍa (77వ సర్గ, 17వ శ్లోకము) ఆధారంగా ఈ విషయానికి ప్రామాణికమైన ప్రస్తావన లభించినది.
+  - Lead Thesis: వాల్మీకి రామాయణంలోని Bāla Kāṇḍa (77వ సర్గ, 17వ శ్లోకము) ఈ ప్రశ్నకు పాక్షికమైన ప్రస్తావన మాత్రమే అందిస్తున్నది; ప్రశ్నలోని అన్ని అంశాలు పూర్తిగా నిర్ధారించబడలేదు.
 - **A09 (te, Kāṇḍa 2, `dharma_philosophy`)**: "సత్యము మరియు అహింస రాజధర్మంగా రాముడు అయోధ్యకాండలో ఏమి బోధించాడు?"
   - Expected: `2.109.10, 2.109.12` | Retrieved: `2.81.9, 5.52.6, 5.52.7, 2.112.10, 2.58.20` | In-Scope: `true`
-  - Lead Thesis: వాల్మీకి రామాయణంలోని Ayodhyā Kāṇḍa (81వ సర్గ, 9వ శ్లోకము) ఆధారంగా ఈ విషయానికి ప్రామాణికమైన ప్రస్తావన లభించినది.
+  - Lead Thesis: వాల్మీకి రామాయణంలోని Ayodhyā Kāṇḍa (81వ సర్గ, 9వ శ్లోకము) ఆధారంగా ఈ ప్రశ్నకు ప్రామాణికమైన ప్రస్తావన లభించినది (అనుసంధాన శ్లోకములు: Ayodhyā Kāṇḍa 112.10, Ayodhyā Kāṇḍa 58.20).
 
 ---
 

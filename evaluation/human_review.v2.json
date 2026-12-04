@@ -21,6 +21,7 @@
         "1.1.2"
       ],
       "actualInScope": true,
+      "actualConfidence": 0.93,
       "actualLeadCitationId": "1.1.2",
       "actualRetrievedIds": [
         "1.1.2",
@@ -30,15 +31,15 @@
         "2.99.17",
         "1.19.15"
       ],
-      "actualThesis": "Across the Vālmīki Rāmāyaṇa, The genesis of the Ādikāvya: Nārada’s dialogue with Vālmīki (Bāla 1.1–2) and the spontaneous Śloka uttered upon witnessing the hunter slay the Krauñca bird (Bāla 2.15). The strongest primary textual locus for your inquiry is Bāla Kāṇḍa 1.2.",
+      "actualThesis": "In Bāla Kāṇḍa 1.2, the Vālmīki Rāmāyaṇa directly addresses this inquiry: \"Who in this world lives today endowed with excellent qualities, prowess, righteousness, gratitude, truthfulness and firmness in his vows?\"",
       "mechanicalCitationErrors": [],
       "humanReview": {
-        "factualCorrectness_1_to_5": null,
-        "relevance_1_to_5": null,
-        "evidenceCoverage_1_to_5": null,
-        "unsupportedClaimsPresent": null,
-        "languageAndTransliterationQuality_1_to_5": null,
-        "reviewerNotes": ""
+        "factualCorrectness_1_to_5": 5,
+        "relevance_1_to_5": 5,
+        "evidenceCoverage_1_to_5": 4,
+        "unsupportedClaimsPresent": false,
+        "languageAndTransliterationQuality_1_to_5": 5,
+        "reviewerNotes": "Post-Task-08: Directly answers via 1.1.2 (confidence 0.93) and separates tangential 6.131.109 into Supplementary Parallels with zero Kraunca-episode (2.15) leakage. Target 1.1.1 absent from retrieval pool, though 1.1.2 Sarga heading supplies Narada-Valmiki framing."
       }
     },
     {
@@ -54,6 +55,7 @@
         "1.73.25"
       ],
       "actualInScope": true,
+      "actualConfidence": 0.62,
       "actualLeadCitationId": "1.71.17",
       "actualRetrievedIds": [
         "1.71.17",
@@ -63,15 +65,15 @@
         "7.21.42",
         "1.65.29"
       ],
-      "actualThesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Bāla Kāṇḍa 71.17, corroborated by Bāla Kāṇḍa 66.7, Bāla Kāṇḍa 67.2, Bāla Kāṇḍa 66.8.",
+      "actualThesis": "Retrieved evidence at Bāla Kāṇḍa 71.17 provides only partial alignment with your specific inquiry (unconfirmed query focus: breaking Shiva’s bow / wedding before Agni): \"He (Sudhanva) sent me a message: 'give me the great bow of Siva and the lotuseyed maiden Sita'.\"",
       "mechanicalCitationErrors": [],
       "humanReview": {
-        "factualCorrectness_1_to_5": null,
-        "relevance_1_to_5": null,
-        "evidenceCoverage_1_to_5": null,
-        "unsupportedClaimsPresent": null,
-        "languageAndTransliterationQuality_1_to_5": null,
-        "reviewerNotes": ""
+        "factualCorrectness_1_to_5": 4,
+        "relevance_1_to_5": 2,
+        "evidenceCoverage_1_to_5": 1,
+        "unsupportedClaimsPresent": false,
+        "languageAndTransliterationQuality_1_to_5": 5,
+        "reviewerNotes": "Retrieval missed exact bow-breaking & wedding verses (1.67.15, 1.67.17, 1.73.25), returning earlier bow-lineage context (1.71.17, 1.66.8). Task 08 synthesis honestly qualifies partial match (confidence 0.62) and flags missing bow-breaking/wedding confirmation without fabricating events."
       }
     },
     {
@@ -86,6 +88,7 @@
         "1.1.2"
       ],
       "actualInScope": true,
+      "actualConfidence": 0.35,
       "actualLeadCitationId": "4.43.50",
       "actualRetrievedIds": [
         "4.43.50",
@@ -95,15 +98,15 @@
         "2.14.25",
         "2.14.26"
       ],
-      "actualThesis": "వాల్మీకి రామాయణంలోని Kiṣkindhā Kāṇḍa (43వ సర్గ, 50వ శ్లోకము) ఆధారంగా ఈ విషయానికి ప్రామాణికమైన ప్రస్తావన లభించినది.",
+      "actualThesis": "ప్రస్తుత శోధనలో లభించిన Kiṣkindhā Kāṇḍa (43వ సర్గ, 50వ శ్లోకము) మరియు ఇతర శ్లోకాలు కేవలం ప్రాథమిక పద-సరిపోలికలు మాత్రమే; ఇవి మీ నిర్దిష్ట ప్రశ్నకు ప్రత్యక్ష ప్రామాణిక సమాధానముగా నిర్ధారించబడలేదు.",
       "mechanicalCitationErrors": [],
       "humanReview": {
-        "factualCorrectness_1_to_5": null,
-        "relevance_1_to_5": null,
-        "evidenceCoverage_1_to_5": null,
-        "unsupportedClaimsPresent": null,
-        "languageAndTransliterationQuality_1_to_5": null,
-        "reviewerNotes": ""
+        "factualCorrectness_1_to_5": 4,
+        "relevance_1_to_5": 1,
+        "evidenceCoverage_1_to_5": 1,
+        "unsupportedClaimsPresent": false,
+        "languageAndTransliterationQuality_1_to_5": 5,
+        "reviewerNotes": "Telugu retrieval missed 1.1.1/1.1.2 and ranked off-topic 4.43.50 first. Task 08 synthesis refuses to treat 4.43.50 as authoritative, qualifying it honestly in natural Telugu prose (confidence 0.35) as lexical-only similarity that does not answer the Valmiki-Narada question."
       }
     },
     {
@@ -118,6 +121,7 @@
         "2.11.26"
       ],
       "actualInScope": true,
+      "actualConfidence": 0.61,
       "actualLeadCitationId": "6.131.23",
       "actualRetrievedIds": [
         "6.131.23",
@@ -127,15 +131,15 @@
         "2.107.5",
         "1.77.17"
       ],
-      "actualThesis": "Across the Vālmīki Rāmāyaṇa, Kaikeyī’s two boons (Ayodhyā 11), Bharata’s journey to Citrakūṭa (Ayodhyā 99), the reception of Rāma’s pādukās (Ayodhyā 112), and his austere regency at Nandigrāma (Ayodhyā 115). The strongest primary textual locus for your inquiry is Yuddha Kāṇḍa 131.23.",
+      "actualThesis": "Top-ranked lexical retrieval surfaced Yuddha Kāṇḍa 131.23, which only tangentially touches the query; within the retrieved set, Ayodhyā Kāṇḍa 107.6 aligns more closely (Thereafter, O tiger among men, your illustrious mother of fair complexion, under oath demanded of that best of men, king Dasaratha, the two boons, namely kingdom for you and…), though key query specifics remain only partially confirmed.",
       "mechanicalCitationErrors": [],
       "humanReview": {
-        "factualCorrectness_1_to_5": null,
-        "relevance_1_to_5": null,
-        "evidenceCoverage_1_to_5": null,
-        "unsupportedClaimsPresent": null,
-        "languageAndTransliterationQuality_1_to_5": null,
-        "reviewerNotes": ""
+        "factualCorrectness_1_to_5": 5,
+        "relevance_1_to_5": 4,
+        "evidenceCoverage_1_to_5": 3,
+        "unsupportedClaimsPresent": false,
+        "languageAndTransliterationQuality_1_to_5": 5,
+        "reviewerNotes": "Retrieval put Yuddha 6.131.23 at rank 1 and missed 2.11.24/2.11.26, but surfaced 2.107.6 & 2.107.5 (Ayodhya recounting of Kaikeyi's two boons). Task 08 removes Citrakuta/paduka anchor leakage, flags 6.131.23 as misaligned, and elevates 2.107.6/2.107.5 (confidence 0.61)."
       }
     },
     {
@@ -149,6 +153,7 @@
         "2.52.80"
       ],
       "actualInScope": true,
+      "actualConfidence": 0.62,
       "actualLeadCitationId": "1.24.4",
       "actualRetrievedIds": [
         "1.24.4",
@@ -158,15 +163,15 @@
         "4.11.65",
         "3.16.43"
       ],
-      "actualThesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Bāla Kāṇḍa 24.4, corroborated by Yuddha Kāṇḍa 62.14, Araṇya Kāṇḍa 8.1, Yuddha Kāṇḍa 33.16.",
+      "actualThesis": "Retrieved evidence at Bāla Kāṇḍa 24.4 provides only partial alignment with your specific inquiry (unconfirmed query focus: boat / boatmen crossing): \"'Be it so', said Viswamitra and paid respect to all those sages. And accompanied by them (Rama and Lakshmana), crossed the river flowing towards the sea.\"",
       "mechanicalCitationErrors": [],
       "humanReview": {
-        "factualCorrectness_1_to_5": null,
-        "relevance_1_to_5": null,
-        "evidenceCoverage_1_to_5": null,
-        "unsupportedClaimsPresent": null,
-        "languageAndTransliterationQuality_1_to_5": null,
-        "reviewerNotes": ""
+        "factualCorrectness_1_to_5": 4,
+        "relevance_1_to_5": 2,
+        "evidenceCoverage_1_to_5": 1,
+        "unsupportedClaimsPresent": false,
+        "languageAndTransliterationQuality_1_to_5": 5,
+        "reviewerNotes": "Retrieval missed 2.52.80 (Sumantra and Guha turning back at the boat) and hit 1.24.4 (Vishvamitra crossing a river). Task 08 synthesis honestly flags partial alignment and unconfirmed boat/boatmen focus (confidence 0.62) without overclaiming."
       }
     },
     {
@@ -181,6 +186,7 @@
         "2.11.26"
       ],
       "actualInScope": true,
+      "actualConfidence": 0.61,
       "actualLeadCitationId": "1.77.17",
       "actualRetrievedIds": [
         "1.77.17",
@@ -190,15 +196,15 @@
         "2.64.78",
         "2.11.1"
       ],
-      "actualThesis": "వాల్మీకి రామాయణంలోని Bāla Kāṇḍa (77వ సర్గ, 17వ శ్లోకము) ఆధారంగా ఈ విషయానికి ప్రామాణికమైన ప్రస్తావన లభించినది.",
+      "actualThesis": "వాల్మీకి రామాయణంలోని Bāla Kāṇḍa (77వ సర్గ, 17వ శ్లోకము) ఈ ప్రశ్నకు పాక్షికమైన ప్రస్తావన మాత్రమే అందిస్తున్నది; ప్రశ్నలోని అన్ని అంశాలు పూర్తిగా నిర్ధారించబడలేదు.",
       "mechanicalCitationErrors": [],
       "humanReview": {
-        "factualCorrectness_1_to_5": null,
-        "relevance_1_to_5": null,
-        "evidenceCoverage_1_to_5": null,
-        "unsupportedClaimsPresent": null,
-        "languageAndTransliterationQuality_1_to_5": null,
-        "reviewerNotes": ""
+        "factualCorrectness_1_to_5": 4,
+        "relevance_1_to_5": 2,
+        "evidenceCoverage_1_to_5": 2,
+        "unsupportedClaimsPresent": false,
+        "languageAndTransliterationQuality_1_to_5": 5,
+        "reviewerNotes": "Due to Ayodhya Kanda lacking native teluguTranslation prose, retrieval missed 2.11.24/2.11.26 and returned 1.77.17 and 2.38.3. Synthesis accurately qualifies 1.77.17 as partial only (confidence 0.61) in natural Telugu prose."
       }
     },
     {
@@ -214,6 +220,7 @@
         "3.15.20"
       ],
       "actualInScope": true,
+      "actualConfidence": 0.61,
       "actualLeadCitationId": "3.58.9",
       "actualRetrievedIds": [
         "3.58.9",
@@ -223,15 +230,15 @@
         "3.17.2",
         "3.12.7"
       ],
-      "actualThesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Araṇya Kāṇḍa 58.9, corroborated by Ayodhyā Kāṇḍa 56.19, Araṇya Kāṇḍa 58.10, Araṇya Kāṇḍa 9.11.",
+      "actualThesis": "Top-ranked lexical retrieval surfaced Araṇya Kāṇḍa 58.9, which only tangentially touches the query; within the retrieved set, Ayodhyā Kāṇḍa 56.19 aligns more closely (O handsome Lakshmana, make a hut with strong, sound logs of wood. My mind impels me to stay here.), though key query specifics remain only partially confirmed.",
       "mechanicalCitationErrors": [],
       "humanReview": {
-        "factualCorrectness_1_to_5": null,
-        "relevance_1_to_5": null,
-        "evidenceCoverage_1_to_5": null,
-        "unsupportedClaimsPresent": null,
-        "languageAndTransliterationQuality_1_to_5": null,
-        "reviewerNotes": ""
+        "factualCorrectness_1_to_5": 4,
+        "relevance_1_to_5": 3,
+        "evidenceCoverage_1_to_5": 2,
+        "unsupportedClaimsPresent": false,
+        "languageAndTransliterationQuality_1_to_5": 5,
+        "reviewerNotes": "Retrieval missed 3.1.1 & 3.15.20 (Dandaka entry & Panchavati hut), hitting 3.58.9 (rank 1) and Ayodhya 2.56.19 (Citrakuta hut, rank 2). Synthesis flags 3.58.9 as tangential, elevates 2.56.19, and explicitly discloses the Ayodhya-vs-Aranya Kanda mismatch and missing Dandaka entry (confidence 0.61)."
       }
     },
     {
@@ -245,6 +252,7 @@
         "3.37.13"
       ],
       "actualInScope": true,
+      "actualConfidence": 0.93,
       "actualLeadCitationId": "3.37.13",
       "actualRetrievedIds": [
         "3.37.13",
@@ -254,15 +262,15 @@
         "3.1.1",
         "1.30.18"
       ],
-      "actualThesis": "వాల్మీకి రామాయణంలోని Araṇya Kāṇḍa (37వ సర్గ, 13వ శ్లోకము) ఆధారంగా ఈ విషయానికి ప్రామాణికమైన ప్రస్తావన లభించినది. Vālmīki’s inquiry on the embodiment of dharma (guṇavān, dharmajña, satyavākya) in Bāla 1.1–2, Rāma’s exposition to Jābāli on truth in Ayodhyā 109, and Mārīca’s dictum \"Rāmo vigrahavān dharmaḥ\" in Araṇya 37.13.",
+      "actualThesis": "వాల్మీకి రామాయణంలోని Araṇya Kāṇḍa (37వ సర్గ, 13వ శ్లోకము) ఆధారంగా ఈ ప్రశ్నకు ప్రామాణికమైన ప్రస్తావన లభించినది (అనుసంధాన శ్లోకములు: Araṇya Kāṇḍa 31.50, Araṇya Kāṇḍa 57.1).",
       "mechanicalCitationErrors": [],
       "humanReview": {
-        "factualCorrectness_1_to_5": null,
-        "relevance_1_to_5": null,
-        "evidenceCoverage_1_to_5": null,
-        "unsupportedClaimsPresent": null,
-        "languageAndTransliterationQuality_1_to_5": null,
-        "reviewerNotes": ""
+        "factualCorrectness_1_to_5": 5,
+        "relevance_1_to_5": 5,
+        "evidenceCoverage_1_to_5": 5,
+        "unsupportedClaimsPresent": false,
+        "languageAndTransliterationQuality_1_to_5": 5,
+        "reviewerNotes": "Directly retrieves and cites 3.37.13 ('Ramo vigrahavan dharmah') with Telugu script, English translation fallback, and pratipadartha (confidence 0.93). Task 08 eliminated the raw English thematicNote that previously leaked into the Telugu thesis."
       }
     },
     {
@@ -277,6 +285,7 @@
         "4.28.1"
       ],
       "actualInScope": true,
+      "actualConfidence": 0.61,
       "actualLeadCitationId": "3.72.12",
       "actualRetrievedIds": [
         "3.72.12",
@@ -286,15 +295,15 @@
         "3.72.20",
         "5.28.8"
       ],
-      "actualThesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Araṇya Kāṇḍa 72.12, corroborated by Araṇya Kāṇḍa 75.4, Kiṣkindhā Kāṇḍa 1.3, Kiṣkindhā Kāṇḍa 1.104.",
+      "actualThesis": "Top-ranked lexical retrieval surfaced Araṇya Kāṇḍa 72.12, which only tangentially touches the query; within the retrieved set, Araṇya Kāṇḍa 72.20 aligns more closely (Born of Riksharaja, he is the offspring of the Sungod. He has developed enmity with Vali, and is roaming about the banks of Pampa, suspecting danger from Vali.), though key query specifics remain only partially confirmed.",
       "mechanicalCitationErrors": [],
       "humanReview": {
-        "factualCorrectness_1_to_5": null,
-        "relevance_1_to_5": null,
-        "evidenceCoverage_1_to_5": null,
-        "unsupportedClaimsPresent": null,
-        "languageAndTransliterationQuality_1_to_5": null,
-        "reviewerNotes": ""
+        "factualCorrectness_1_to_5": 4,
+        "relevance_1_to_5": 3,
+        "evidenceCoverage_1_to_5": 2,
+        "unsupportedClaimsPresent": false,
+        "languageAndTransliterationQuality_1_to_5": 5,
+        "reviewerNotes": "Retrieval missed 4.1.1 and 4.28.1, hitting 3.72.12 and 3.72.20 (Kabandha speaking of Pampa). Synthesis flags 3.72.12 as tangential, elevates 3.72.20, and warns that Mount Malyavan during the rains is unconfirmed (confidence 0.61)."
       }
     },
     {
@@ -309,6 +318,7 @@
         "4.5.16"
       ],
       "actualInScope": true,
+      "actualConfidence": 0.38,
       "actualLeadCitationId": "5.21.20",
       "actualRetrievedIds": [
         "5.21.20",
@@ -318,15 +328,15 @@
         "7.34.27",
         "2.56.13"
       ],
-      "actualThesis": "వాల్మీకి రామాయణంలోని Sundara Kāṇḍa (21వ సర్గ, 20వ శ్లోకము) ఆధారంగా ఈ విషయానికి ప్రామాణికమైన ప్రస్తావన లభించినది.",
+      "actualThesis": "ప్రస్తుత శోధనలో లభించిన Kiṣkindhā Kāṇḍa (43వ సర్గ, 18వ శ్లోకము) మరియు ఇతర శ్లోకాలు కేవలం ప్రాథమిక పద-సరిపోలికలు మాత్రమే; ఇవి మీ నిర్దిష్ట ప్రశ్నకు ప్రత్యక్ష ప్రామాణిక సమాధానముగా నిర్ధారించబడలేదు.",
       "mechanicalCitationErrors": [],
       "humanReview": {
-        "factualCorrectness_1_to_5": null,
-        "relevance_1_to_5": null,
-        "evidenceCoverage_1_to_5": null,
-        "unsupportedClaimsPresent": null,
-        "languageAndTransliterationQuality_1_to_5": null,
-        "reviewerNotes": ""
+        "factualCorrectness_1_to_5": 4,
+        "relevance_1_to_5": 1,
+        "evidenceCoverage_1_to_5": 1,
+        "unsupportedClaimsPresent": false,
+        "languageAndTransliterationQuality_1_to_5": 5,
+        "reviewerNotes": "Telugu retrieval missed 4.5.15/4.5.16 and hit off-topic 5.21.20 and 4.43.18. Task 08 synthesis honestly qualifies 4.43.18 at confidence 0.38 as lexical-only similarity and explicitly warns Rama is unconfirmed in the verse."
       }
     },
     {
@@ -342,6 +352,7 @@
         "5.1.40"
       ],
       "actualInScope": true,
+      "actualConfidence": 0.61,
       "actualLeadCitationId": "6.118.7",
       "actualRetrievedIds": [
         "6.118.7",
@@ -351,15 +362,15 @@
         "5.57.49",
         "5.1.1"
       ],
-      "actualThesis": "Across the Vālmīki Rāmāyaṇa, Hanumān’s invocation by Jāmbavān at Mahendragiri (Kiṣkindhā 66), his ocean-leap (Sundara 1), and his discovery of Sītā in Aśokavāṭikā (Sundara 15, 30, 36). The strongest primary textual locus for your inquiry is Yuddha Kāṇḍa 118.7.",
+      "actualThesis": "Top-ranked lexical retrieval surfaced Yuddha Kāṇḍa 118.7, which only tangentially touches the query; within the retrieved set, Sundara Kāṇḍa 1.8 aligns more closely (Offering salutations with folded palms to the Sungod, to Mahendra, lord of the gods, to the windgod, to the Creator Brahma and to all the attendants of lord Siva, made up his…), though key query specifics remain only partially confirmed.",
       "mechanicalCitationErrors": [],
       "humanReview": {
-        "factualCorrectness_1_to_5": null,
-        "relevance_1_to_5": null,
-        "evidenceCoverage_1_to_5": null,
-        "unsupportedClaimsPresent": null,
-        "languageAndTransliterationQuality_1_to_5": null,
-        "reviewerNotes": ""
+        "factualCorrectness_1_to_5": 5,
+        "relevance_1_to_5": 4,
+        "evidenceCoverage_1_to_5": 4,
+        "unsupportedClaimsPresent": false,
+        "languageAndTransliterationQuality_1_to_5": 5,
+        "reviewerNotes": "Retrieval ranked 6.118.7 first despite 5.1.8 (#2) and 5.1.1 (#6) in the pool (missing 5.1.40). Task 08 synthesis flags 6.118.7 as misaligned, elevates Sundara 5.1.8 & 5.1.1 (answering Mahendra salutations), and accurately flags Hanuman's leap vow as unconfirmed (confidence 0.61)."
       }
     },
     {
@@ -373,6 +384,7 @@
         "5.15.18"
       ],
       "actualInScope": true,
+      "actualConfidence": 0.62,
       "actualLeadCitationId": "1.3.30",
       "actualRetrievedIds": [
         "1.3.30",
@@ -382,15 +394,15 @@
         "6.48.36",
         "3.56.30"
       ],
-      "actualThesis": "వాల్మీకి రామాయణంలోని Bāla Kāṇḍa (3వ సర్గ, 30వ శ్లోకము) ఆధారంగా ఈ విషయానికి ప్రామాణికమైన ప్రస్తావన లభించినది.",
+      "actualThesis": "శోధనలో ముందుగా వచ్చిన Bāla Kāṇḍa 3.30 ప్రశ్నలోని అన్ని అంశాలతో పూర్తిగా సరిపోలడం లేదు; అందుబాటులో ఉన్న Yuddha Kāṇḍa (47వ సర్గ, 12వ శ్లోకము) పాక్షికంగా మాత్రమే దగ్గరగా ఉన్నది (పూర్తి నిర్ణయాత్మక ఆధారము కాదు).",
       "mechanicalCitationErrors": [],
       "humanReview": {
-        "factualCorrectness_1_to_5": null,
-        "relevance_1_to_5": null,
-        "evidenceCoverage_1_to_5": null,
-        "unsupportedClaimsPresent": null,
-        "languageAndTransliterationQuality_1_to_5": null,
-        "reviewerNotes": ""
+        "factualCorrectness_1_to_5": 4,
+        "relevance_1_to_5": 3,
+        "evidenceCoverage_1_to_5": 2,
+        "unsupportedClaimsPresent": false,
+        "languageAndTransliterationQuality_1_to_5": 5,
+        "reviewerNotes": "Telugu retrieval missed 5.15.18 and ranked Bala index 1.3.30 first alongside 6.47.12 and 5.14.11. Synthesis avoids treating 1.3.30 as authoritative, surfaces 6.47.12 and 5.14.11 as partial Ashokavana clues (confidence 0.62) in clean Telugu."
       }
     },
     {
@@ -405,6 +417,7 @@
         "6.18.33"
       ],
       "actualInScope": true,
+      "actualConfidence": 0.93,
       "actualLeadCitationId": "6.18.32",
       "actualRetrievedIds": [
         "6.18.32",
@@ -414,15 +427,15 @@
         "4.4.19",
         "7.10.28"
       ],
-      "actualThesis": "Across the Vālmīki Rāmāyaṇa, The classic doctrine of Śaraṇāgati (protection of one who seeks refuge) articulated by Śrī Rāma upon Vibhīṣaṇa’s arrival in Yuddha Kāṇḍa Sargas 17–19. The strongest primary textual locus for your inquiry is Yuddha Kāṇḍa 18.32.",
+      "actualThesis": "In Yuddha Kāṇḍa 18.32 (supported by Yuddha Kāṇḍa 18.33, Yuddha Kāṇḍa 18.29), the Vālmīki Rāmāyaṇa directly addresses this inquiry: \"I will provide protection from all living beings for the one who seeks protection from me and begs in this way. This is my vow.\"",
       "mechanicalCitationErrors": [],
       "humanReview": {
-        "factualCorrectness_1_to_5": null,
-        "relevance_1_to_5": null,
-        "evidenceCoverage_1_to_5": null,
-        "unsupportedClaimsPresent": null,
-        "languageAndTransliterationQuality_1_to_5": null,
-        "reviewerNotes": ""
+        "factualCorrectness_1_to_5": 5,
+        "relevance_1_to_5": 5,
+        "evidenceCoverage_1_to_5": 5,
+        "unsupportedClaimsPresent": false,
+        "languageAndTransliterationQuality_1_to_5": 4,
+        "reviewerNotes": "Primary witness 6.18.32, 6.18.33, 6.18.29 directly answers Rama's Sharanagati vow (confidence 0.93) and separates tangential 4.4.19/7.10.28 into Supplementary Parallels with clean quote formatting. Minor corpus-level artifact noted in exposition: 6.18.32.englishSecondary (Gita Press verse offset) belongs to adjacent sloka."
       }
     },
     {
@@ -437,6 +450,7 @@
         "6.18.33"
       ],
       "actualInScope": true,
+      "actualConfidence": 0.56,
       "actualLeadCitationId": "6.86.32",
       "actualRetrievedIds": [
         "6.86.32",
@@ -446,15 +460,15 @@
         "1.67.25",
         "7.12.1"
       ],
-      "actualThesis": "వాల్మీకి రామాయణంలోని Yuddha Kāṇḍa (86వ సర్గ, 32వ శ్లోకము) ఆధారంగా ఈ విషయానికి ప్రామాణికమైన ప్రస్తావన లభించినది.",
+      "actualThesis": "శోధనలో ముందుగా వచ్చిన Yuddha Kāṇḍa 86.32 ప్రశ్నలోని అన్ని అంశాలతో పూర్తిగా సరిపోలడం లేదు; అందుబాటులో ఉన్న Yuddha Kāṇḍa (91వ సర్గ, 24వ శ్లోకము) పాక్షికంగా మాత్రమే దగ్గరగా ఉన్నది (పూర్తి నిర్ణయాత్మక ఆధారము కాదు).",
       "mechanicalCitationErrors": [],
       "humanReview": {
-        "factualCorrectness_1_to_5": null,
-        "relevance_1_to_5": null,
-        "evidenceCoverage_1_to_5": null,
-        "unsupportedClaimsPresent": null,
-        "languageAndTransliterationQuality_1_to_5": null,
-        "reviewerNotes": ""
+        "factualCorrectness_1_to_5": 4,
+        "relevance_1_to_5": 2,
+        "evidenceCoverage_1_to_5": 1,
+        "unsupportedClaimsPresent": false,
+        "languageAndTransliterationQuality_1_to_5": 5,
+        "reviewerNotes": "Telugu query missed 6.18.27/6.18.33 due to lack of Yuddha teluguTranslation prose, returning later battle verses (6.86.32, 6.91.24). Task 08 synthesis honestly qualifies them as partial matches only (confidence 0.56) without claiming Sharanagati confirmation."
       }
     },
     {
@@ -469,6 +483,7 @@
         "7.4.1"
       ],
       "actualInScope": true,
+      "actualConfidence": 0.93,
       "actualLeadCitationId": "7.1.1",
       "actualRetrievedIds": [
         "7.1.1",
@@ -478,15 +493,15 @@
         "4.8.26",
         "7.10.22"
       ],
-      "actualThesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Uttara Kāṇḍa 1.1, corroborated by Uttara Kāṇḍa 1.30, Uttara Kāṇḍa 4.1, Kiṣkindhā Kāṇḍa 8.38.",
+      "actualThesis": "In Uttara Kāṇḍa 1.1, the Vālmīki Rāmāyaṇa directly addresses this inquiry: \"After Rama had attained his kingdom and the destruction of the Rakshasas was accomplished, all the sages came to congratulate Raghava.\"",
       "mechanicalCitationErrors": [],
       "humanReview": {
-        "factualCorrectness_1_to_5": null,
-        "relevance_1_to_5": null,
-        "evidenceCoverage_1_to_5": null,
-        "unsupportedClaimsPresent": null,
-        "languageAndTransliterationQuality_1_to_5": null,
-        "reviewerNotes": ""
+        "factualCorrectness_1_to_5": 5,
+        "relevance_1_to_5": 5,
+        "evidenceCoverage_1_to_5": 4,
+        "unsupportedClaimsPresent": false,
+        "languageAndTransliterationQuality_1_to_5": 5,
+        "reviewerNotes": "Directly leads with 7.1.1 (sages congratulating Rama, confidence 0.93) and separates tangential 4.8.38 into Supplementary Parallels alongside 7.4.1 (Agastya Rakshasa-origin verse, which could optionally be elevated into Primary for two-part query completeness)."
       }
     },
     {
@@ -502,6 +517,7 @@
         "7.66.8"
       ],
       "actualInScope": true,
+      "actualConfidence": 0.58,
       "actualLeadCitationId": "1.4.3",
       "actualRetrievedIds": [
         "1.4.3",
@@ -511,15 +527,15 @@
         "1.32.3",
         "4.55.17"
       ],
-      "actualThesis": "వాల్మీకి రామాయణంలోని Bāla Kāṇḍa (4వ సర్గ, 3వ శ్లోకము) ఆధారంగా ఈ విషయానికి ప్రామాణికమైన ప్రస్తావన లభించినది. The genesis of the Ādikāvya: Nārada’s dialogue with Vālmīki (Bāla 1.1–2) and the spontaneous Śloka uttered upon witnessing the hunter slay the Krauñca bird (Bāla 2.15).",
+      "actualThesis": "శోధనలో ముందుగా వచ్చిన Bāla Kāṇḍa 4.3 ప్రశ్నలోని అన్ని అంశాలతో పూర్తిగా సరిపోలడం లేదు; అందుబాటులో ఉన్న Uttara Kāṇḍa (66వ సర్గ, 7వ శ్లోకము) పాక్షికంగా మాత్రమే దగ్గరగా ఉన్నది (పూర్తి నిర్ణయాత్మక ఆధారము కాదు).",
       "mechanicalCitationErrors": [],
       "humanReview": {
-        "factualCorrectness_1_to_5": null,
-        "relevance_1_to_5": null,
-        "evidenceCoverage_1_to_5": null,
-        "unsupportedClaimsPresent": null,
-        "languageAndTransliterationQuality_1_to_5": null,
-        "reviewerNotes": ""
+        "factualCorrectness_1_to_5": 5,
+        "relevance_1_to_5": 4,
+        "evidenceCoverage_1_to_5": 3,
+        "unsupportedClaimsPresent": false,
+        "languageAndTransliterationQuality_1_to_5": 5,
+        "reviewerNotes": "Retrieval placed Bala index 1.4.3 at rank 1 ahead of expected Uttara 7.66.7 (rank 3). Task 08 flags 1.4.3 as mismatched, elevates 7.66.7 (Kusha naming) into Primary (confidence 0.58), notes Lava (7.66.8) is unconfirmed, and eliminated the pre-Task-08 English Kraunca-bird leak."
       }
     }
   ]
