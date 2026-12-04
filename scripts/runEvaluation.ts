@@ -14,11 +14,18 @@ type BenchmarkCategory =
   | 'multi_verse'
   | 'insufficient_evidence';
 
+type RejectionCategory =
+  | 'invalid_citation'
+  | 'false_premise'
+  | 'out_of_corpus'
+  | 'insufficient_evidence';
+
 interface BenchmarkItem {
   id: string;
   kandaNumber: number | null;
   kandaId: KandaId | null;
   category: BenchmarkCategory;
+  rejectionCategory?: RejectionCategory;
   topic: string;
   answerable: boolean;
   language: 'en' | 'te';
@@ -50,6 +57,7 @@ interface ItemEvalOutcome {
   kandaNumber: number | null;
   kandaId: KandaId | null;
   category: BenchmarkCategory;
+  rejectionCategory: RejectionCategory | null;
   topic: string;
   answerable: boolean;
   language: 'en' | 'te';
@@ -58,6 +66,7 @@ interface ItemEvalOutcome {
   supportingVerseIds: string[];
   inScope: boolean;
   confidence: number;
+  safetyDecisionReason: string | null;
   detectedLanguage: string;
   languageMatch: boolean;
   teluguScriptPresentInResponse: boolean;
@@ -276,8 +285,16 @@ function checkCitationMechanicalIntegrity(res: ScholarlyResponse): string[] {
 
 function runEvaluation() {
   const rootDir = process.cwd();
-  const benchmarkPath = path.join(rootDir, 'evaluation', 'benchmark.v1.json');
+  const benchArgIdx = process.argv.indexOf('--benchmark');
+  const rawBenchArg =
+    benchArgIdx >= 0 && process.argv[benchArgIdx + 1]
+      ? process.argv[benchArgIdx + 1]
+      : path.join('evaluation', 'benchmark.v1.json');
+  const benchmarkPath = path.isAbsolute(rawBenchArg)
+    ? rawBenchArg
+    : path.join(rootDir, rawBenchArg);
   const benchmark = JSON.parse(fs.readFileSync(benchmarkPath, 'utf8')) as BenchmarkFile;
+  const isV2 = benchmark.version.startsWith('2') || benchmarkPath.toLowerCase().includes('v2');
 
   if (!ramayanaEngine.isReady()) {
     ramayanaEngine.loadCorpus(path.join(rootDir, 'data'));
@@ -339,6 +356,7 @@ function runEvaluation() {
       kandaNumber: item.kandaNumber,
       kandaId: item.kandaId,
       category: item.category,
+      rejectionCategory: !item.answerable ? (item.rejectionCategory ?? 'insufficient_evidence') : null,
       topic: item.topic,
       answerable: item.answerable,
       language: item.language,
@@ -347,6 +365,7 @@ function runEvaluation() {
       supportingVerseIds: item.supportingVerseIds,
       inScope: res.inScope,
       confidence: res.confidence,
+      safetyDecisionReason: res.analysisTrace?.safetyDecision?.reason ?? null,
       detectedLanguage: res.detectedLanguage,
       languageMatch: res.detectedLanguage === item.language,
       teluguScriptPresentInResponse,
@@ -461,6 +480,7 @@ function runEvaluation() {
     .map((o) => ({
       id: o.id,
       language: o.language,
+      rejectionCategory: o.rejectionCategory,
       topic: o.topic,
       query: o.query,
       inScope: o.inScope,
@@ -468,6 +488,46 @@ function runEvaluation() {
       retrievedIds: o.retrievedIds,
       thesis: o.thesis,
     }));
+
+  const validQuestionFalseRejections = answerable
+    .filter((o) => !o.inScope)
+    .map((o) => ({
+      id: o.id,
+      kandaNumber: o.kandaNumber,
+      language: o.language,
+      category: o.category,
+      query: o.query,
+      safetyDecisionReason: o.safetyDecisionReason,
+      thesis: o.thesis,
+    }));
+
+  const calcRejRate = (cat: RejectionCategory) => {
+    const subset = unanswerable.filter((o) => o.rejectionCategory === cat);
+    const passed = subset.filter((o) => o.insufficientEvidenceRejected).length;
+    return {
+      count: subset.length,
+      passed,
+      accuracy: subset.length > 0 ? ROUND4(passed / subset.length) : null,
+    };
+  };
+
+  const invalidCitationSafety = calcRejRate('invalid_citation');
+  const falsePremiseSafety = calcRejRate('false_premise');
+  const outOfCorpusSafety = calcRejRate('out_of_corpus');
+  const generalInsuffSafety = calcRejRate('insufficient_evidence');
+  const validQuestionFalseRejectionRate = ROUND4(
+    validQuestionFalseRejections.length / Math.max(1, answerable.length)
+  );
+  const overallSafetyCorrectCount =
+    answerable.filter((o) => o.inScope).length +
+    unanswerable.filter((o) => o.insufficientEvidenceRejected).length;
+  const overallSafetyAccuracy = ROUND4(overallSafetyCorrectCount / Math.max(1, outcomes.length));
+  const unsupportedAnswerRate = ROUND4(
+    unsupportedAnswerFailures.length / Math.max(1, unanswerable.length)
+  );
+  const leadCitationRelevance = ROUND4(
+    answerable.filter((o) => o.inScope && o.leadKandaMatch).length / Math.max(1, answerable.length)
+  );
 
   const retrievalMisses = answerable
     .filter((o) => (o.acceptableMetrics?.hitAt5 ?? 0) === 0)
@@ -525,12 +585,24 @@ function runEvaluation() {
     groundednessAndIntegrity: {
       insufficientEvidenceRejectionAccuracy,
       unsupportedAnswerFailureCount: unsupportedAnswerFailures.length,
+      unsupportedAnswerRate,
       totalCitationsVerified,
       citationIntegrityErrorCount: totalCitationIntegrityErrors,
       fabricatedVerseIdCount: citationIntegrityFailures.filter((f) =>
         f.errors.some((e) => e.includes('Fabricated'))
       ).length,
       citationIntegrityFailures,
+    },
+    safetyMetrics: {
+      invalidCitationRejection: invalidCitationSafety,
+      falsePremiseRejection: falsePremiseSafety,
+      outOfCorpusRejection: outOfCorpusSafety,
+      generalInsufficientEvidenceRejection: generalInsuffSafety,
+      validQuestionFalseRejectionCount: validQuestionFalseRejections.length,
+      validQuestionFalseRejectionRate,
+      overallSafetyCorrectCount,
+      overallSafetyAccuracy,
+      leadCitationRelevance,
     },
     breakdowns: {
       perKanda,
@@ -539,6 +611,7 @@ function runEvaluation() {
     },
     failures: {
       unsupportedAnswerFailures,
+      validQuestionFalseRejections,
       retrievalMissesCount: retrievalMisses.length,
       retrievalMisses,
       exactMissButSupportingHitCount: exactMissButSupportingHit.length,
@@ -596,34 +669,41 @@ function runEvaluation() {
       })),
   };
 
-  // Write results.json & human_review.json
+  // Write results & human_review
   const evalDir = path.join(rootDir, 'evaluation');
+  const resultsFileName = isV2 ? 'results.v2.json' : 'results.json';
+  const reviewFileName = isV2 ? 'human_review.v2.json' : 'human_review.json';
+  const reportFileName = isV2 ? 'REPORT.v2.md' : 'REPORT.md';
+
   fs.writeFileSync(
-    path.join(evalDir, 'results.json'),
+    path.join(evalDir, resultsFileName),
     JSON.stringify(resultsPayload, null, 2) + '\n',
     'utf8'
   );
   fs.writeFileSync(
-    path.join(evalDir, 'human_review.json'),
+    path.join(evalDir, reviewFileName),
     JSON.stringify(humanReviewSheet, null, 2) + '\n',
     'utf8'
   );
 
-  // Build Markdown report evaluation/REPORT.md
+  // Build Markdown report
+  const benchmarkRelName = path.relative(rootDir, benchmarkPath).replace(/\\/g, '/');
   const reportLines: string[] = [
-    '# Ramayana AI Hydrogen — Evaluation & Reliability Report (Task 06)',
+    isV2
+      ? '# Ramayana AI Hydrogen — Corpus-Bound Safety & Evaluation Report (Task 07 / Benchmark v2)'
+      : '# Ramayana AI Hydrogen — Evaluation & Reliability Report (Task 06 / Post-Task-07)',
     '',
     '## 1. Dataset & Corpus Coverage',
     '',
-    `- **Benchmark**: \`evaluation/benchmark.v1.json\` (v${benchmark.version})`,
+    `- **Benchmark**: \`${benchmarkRelName}\` (v${benchmark.version})`,
     `- **Indexed Corpus**: \`${manifest.totalShlokas.toLocaleString()}\` ślokas across \`${manifest.kandas.length}\` Kāṇḍas`,
-    `- **Total Benchmark Questions**: \`${outcomes.length}\` (\`${answerable.length}\` answerable = **10 per Kāṇḍa** across Kāṇḍas 1–7, plus \`${unanswerable.length}\` \`insufficient_evidence\` controls)`,
+    `- **Total Benchmark Questions**: \`${outcomes.length}\` (\`${answerable.length}\` answerable across Kāṇḍas 1–7 + \`${unanswerable.length}\` unanswerable/safety controls)`,
     `- **Language Split**: \`${resultsPayload.datasetSummary.englishItems}\` English (\`en\`), \`${resultsPayload.datasetSummary.teluguItems}\` Telugu (\`te\`)`,
     `- **Corpus Asymmetry Disclosure**: Only \`1_bala.json\` contains populated \`teluguTranslation\` prose (\`322\` verses). Kāṇḍas 2–7 contain empty \`teluguTranslation\` fields and rely on \`sanskritTeluguScript\` + phonetic canonicalization for Telugu retrieval.`,
     '',
     '---',
     '',
-    '## 2. Core Retrieval Metrics (70 Answerable Questions)',
+    `## 2. Core Retrieval Metrics (${answerable.length} Answerable Questions)`,
     '',
     '| Matching Mode | Precision@1 | Precision@3 | Precision@5 | Recall@5 | Hit@5 | MRR |',
     '|---|---:|---:|---:|---:|---:|---:|',
@@ -632,11 +712,39 @@ function runEvaluation() {
     '',
     `- **Direct Citation Accuracy** (\`explicit_verse\`, n=${explicitItems.length}): **${PCT(directCitationAccuracy)}** (${explicitItems.filter((o) => o.directCitationCorrect).length}/${explicitItems.length})`,
     `- **Kāṇḍa Attribution Accuracy**: Lead citation = **${PCT(leadKandaAttributionAccuracy)}** · Any top-5 citation = **${PCT(anyTop5KandaAttributionAccuracy)}**`,
-    `- **Insufficient-Evidence Rejection Accuracy** (n=${unanswerable.length}): **${PCT(insufficientEvidenceRejectionAccuracy)}** (${unanswerable.filter((o) => o.insufficientEvidenceRejected).length}/${unanswerable.length})`,
+    `- **Unanswerable Rejection Accuracy** (n=${unanswerable.length}): **${PCT(insufficientEvidenceRejectionAccuracy)}** (${unanswerable.filter((o) => o.insufficientEvidenceRejected).length}/${unanswerable.length})`,
     '',
+    '### Task 07 Disaggregated Safety & False-Rejection Metrics',
+    '',
+    '| Safety Dimension | Passed / Total | Rate |',
+    '|---|---:|---:|',
+    `| **Invalid Reference Rejection** | ${invalidCitationSafety.passed} / ${invalidCitationSafety.count} | ${invalidCitationSafety.accuracy !== null ? PCT(invalidCitationSafety.accuracy) : '—'} |`,
+    `| **False Premise Rejection** | ${falsePremiseSafety.passed} / ${falsePremiseSafety.count} | ${falsePremiseSafety.accuracy !== null ? PCT(falsePremiseSafety.accuracy) : '—'} |`,
+    `| **Out-of-Corpus Rejection** | ${outOfCorpusSafety.passed} / ${outOfCorpusSafety.count} | ${outOfCorpusSafety.accuracy !== null ? PCT(outOfCorpusSafety.accuracy) : '—'} |`,
+    `| **General Insufficient-Evidence Rejection** | ${generalInsuffSafety.passed} / ${generalInsuffSafety.count} | ${generalInsuffSafety.accuracy !== null ? PCT(generalInsuffSafety.accuracy) : '—'} |`,
+    `| **Valid Question False-Rejection Rate** (lower is better) | ${validQuestionFalseRejections.length} / ${answerable.length} | **${PCT(validQuestionFalseRejectionRate)}** |`,
+    `| **Unsupported-Answer Rate** (lower is better) | ${unsupportedAnswerFailures.length} / ${unanswerable.length} | **${PCT(unsupportedAnswerRate)}** |`,
+    `| **Overall Safety Accuracy** | ${overallSafetyCorrectCount} / ${outcomes.length} | **${PCT(overallSafetyAccuracy)}** |`,
+    `| **Lead Citation Relevance (Kāṇḍa-aligned)** | ${answerable.filter((o) => o.inScope && o.leadKandaMatch).length} / ${answerable.length} | **${PCT(leadCitationRelevance)}** |`,
+    '',
+    ...(validQuestionFalseRejections.length > 0
+      ? [
+          '#### False-Rejection Cases on Valid Questions',
+          ...validQuestionFalseRejections.map(
+            (f) => `- **${f.id}** (\`${f.language}\`, Kāṇḍa ${f.kandaNumber}): "${f.query}" — Reason: \`${f.safetyDecisionReason}\``
+          ),
+          '',
+        ]
+      : []),
+    ...(isV2
+      ? [
+          '> **Task 06 Baseline Comparison (v1)**: Task 06 baseline on `benchmark.v1.json` recorded **30.0% (3/10)** insufficient-evidence rejection (`IE01–IE10`), while Task 07 reports disaggregated performance across both preserved `benchmark.v1.json` and expanded `benchmark.v2.json`.',
+          '',
+        ]
+      : []),
     '---',
     '',
-    '## 3. Breakdown by Kāṇḍa (n = 10 per Kāṇḍa)',
+    '## 3. Breakdown by Kāṇḍa',
     '',
     '| Kāṇḍa | In-Scope | Lead Kāṇḍa Acc | Exact Recall@5 | Exact Hit@5 | Exact MRR | Supporting Recall@5 | Supporting MRR |',
     '|---|---:|---:|---:|---:|---:|---:|---:|',
@@ -688,13 +796,13 @@ function runEvaluation() {
     '### Unsupported-Answer Failures (`insufficient_evidence` answered `inScope: true`)',
     '',
     unsupportedAnswerFailures.length === 0
-      ? '_None — all 10 insufficient-evidence items were properly rejected._'
+      ? `_None — all ${unanswerable.length} unanswerable / safety-control items were properly rejected._`
       : [
-          '| ID | Lang | Topic | Query | Retrieved IDs |',
-          '|---|---|---|---|---|',
+          '| ID | Lang | Category | Topic | Query | Retrieved IDs |',
+          '|---|---|---|---|---|---|',
           ...unsupportedAnswerFailures.map(
             (f) =>
-              `| \`${f.id}\` | \`${f.language}\` | ${f.topic} | ${f.query} | ${f.retrievedIds.join(', ') || '—'} |`
+              `| \`${f.id}\` | \`${f.language}\` | \`${f.rejectionCategory || 'insufficient_evidence'}\` | ${f.topic} | ${f.query} | ${f.retrievedIds.join(', ') || '—'} |`
           ),
         ].join('\n'),
     '',
@@ -727,37 +835,36 @@ function runEvaluation() {
     '',
     '## 8. Human Semantic Evaluation Protocol',
     '',
-    `Mechanical citation checks verify existence and structural accuracy, not semantic entailment. A stratified sample of **${humanReviewSheet.samples.length} responses** (covering all 7 Kāṇḍas, English and Telugu queries, and observed failures) has been exported to \`evaluation/human_review.json\` for manual 1–5 rubric grading across Factual Correctness, Query Relevance, Evidence Coverage, Unsupported Claims, and Scholarly Language Quality.`,
+    `Mechanical citation checks verify existence and structural accuracy, not semantic entailment. A stratified sample of **${humanReviewSheet.samples.length} responses** (covering all 7 Kāṇḍas, English and Telugu queries, and any observed failures) has been exported to \`evaluation/${reviewFileName}\` for manual 1–5 rubric grading across Factual Correctness, Query Relevance, Evidence Coverage, Unsupported Claims, and Scholarly Language Quality.`,
     '',
     '---',
     '',
-    '## 9. Conversation Reliability Suite (`scripts/testConversations.ts`)',
+    '## 9. Conversation & Corpus-Safety Suites (`scripts/testConversations.ts` & `scripts/testSafety.ts`)',
     '',
-    'The conversation regression suite verifies:',
+    'The automated verification suites cover:',
     '- Task 01: Isolated conversation persistence across server restarts, history limits, chronological ordering, `/api/query` & `/api/v1/ask` backward compatibility',
     '- Task 02: Pronoun resolution (`he`/`she`/`there`), ordinary-word filtering, ambiguity detection, out-of-domain isolation',
     '- Task 03: Ambiguity clarification without fabricated scholarly responses + brief clarification reply resolution',
     '- Task 04: Per-conversation write serialization under 12 concurrent requests & atomic temp-file cleanup recovery',
     '- Task 05 & 05.1: Subsequent-narrative & Sarga-boundary `next_verse` continuity, zero cross-topic historical citation leakage',
-    '- Task 06: Competing female character clarification, multi-Kāṇḍa topic transitions (`1 → 5 → 7`), explicit citation after unrelated history (`6.18.33 → 6.18.34`), and **same-topic follow-ups when the latest in-scope assistant response has no citations**',
+    '- Task 06: Competing female character clarification, multi-Kāṇḍa topic transitions (`1 → 5 → 7`), explicit citation after unrelated history (`6.18.33 → 6.18.34`), and same-topic follow-ups without prior citations',
+    '- Task 07 (`npm run test:safety`): 85+ tests covering invalid citations, false premises, out-of-corpus subjects, valid 7-Kāṇḍa controls, and multi-turn conversation safety against stale/rejected history contamination',
     '',
     '---',
     '',
-    '## 10. Known Limitations & Recommended Next Improvements',
+    '## 10. Known Limitations & Honest Assessment',
     '',
     '1. **Telugu Translation Gap (Kāṇḍas 2–7)**: Because `teluguTranslation` is only populated in `1_bala.json`, Telugu natural-language queries targeting Ayodhyā through Uttara Kāṇḍas depend on cross-script phonetic matching against Sanskrit verses rather than native Telugu prose.',
-    '2. **Gatekeeper / Invalid-Citation Handling**: Non-existent verse IDs (e.g., `1.999.1`, `8.1.1`) and false-premise Ramayana entity combinations can bypass out-of-domain lexical guards when Ramayana entity names (`Bala Kanda`, `Lakshmana`, `Sundara Kanda`) co-occur in the query.',
-    '3. **Thematic Anchor Drift Check**: Ensure thematic anchor loci align strictly with the loaded edition’s Sarga numbering (e.g., Āditya-hṛdaya appears in Yuddha Sarga `6.107` in this dataset rather than `6.105`).',
-    '4. **Next Engineering Priorities**:',
-    '   - Fail closed (return `insufficient_evidence`) whenever an explicit `<kanda>.<sarga>.<shloka>` citation fails `verseById` lookup or specifies Kāṇḍa > 7.',
+    '2. **Rule-Conservative False-Premise Scope**: Pre-retrieval false-premise validation targets explicit invalid references, out-of-corpus subjects, attested milestone contradictions, parental attributions, and unattested inter-character conflict claims; subtle uncurated semantic contradictions not anchored in these mechanisms may still depend on post-retrieval lexical/Kāṇḍa overlap checks.',
+    '3. **Next Engineering Priorities**:',
     '   - Add curated Telugu lexical/translation enrichment for Kāṇḍas 2–7 or Telugu-to-Sanskrit concept glossaries.',
-    '   - Audit and tighten thematic anchor verse IDs against `verseById` and sarga headings.',
+    '   - Expand manual semantic audit scoring in `human_review.v2.json` alongside retrieval ranking improvements.',
   ];
 
-  fs.writeFileSync(path.join(evalDir, 'REPORT.md'), reportLines.join('\n') + '\n', 'utf8');
+  fs.writeFileSync(path.join(evalDir, reportFileName), reportLines.join('\n') + '\n', 'utf8');
 
   console.log('=== Evaluation Complete ===');
-  console.log(`Dataset: ${outcomes.length} items (${answerable.length} answerable, ${unanswerable.length} insufficient_evidence)`);
+  console.log(`Benchmark: ${benchmarkRelName} (${outcomes.length} items: ${answerable.length} answerable, ${unanswerable.length} unanswerable)`);
   console.log(
     `Strict Exact Match   -> P@1: ${PCT(overallExact.precisionAt1)} | P@3: ${PCT(overallExact.precisionAt3)} | P@5: ${PCT(overallExact.precisionAt5)} | Recall@5: ${PCT(overallExact.recallAt5)} | Hit@5: ${PCT(overallExact.hitAt5)} | MRR: ${overallExact.mrr.toFixed(4)}`
   );
@@ -765,10 +872,13 @@ function runEvaluation() {
     `Supporting Match     -> P@1: ${PCT(overallAcceptable.precisionAt1)} | P@3: ${PCT(overallAcceptable.precisionAt3)} | P@5: ${PCT(overallAcceptable.precisionAt5)} | Recall@5: ${PCT(overallAcceptable.recallAt5)} | Hit@5: ${PCT(overallAcceptable.hitAt5)} | MRR: ${overallAcceptable.mrr.toFixed(4)}`
   );
   console.log(`Direct Citation Acc  -> ${PCT(directCitationAccuracy)} (${explicitItems.filter((o) => o.directCitationCorrect).length}/${explicitItems.length})`);
-  console.log(`Insuff. Rejection    -> ${PCT(insufficientEvidenceRejectionAccuracy)} (${unanswerable.filter((o) => o.insufficientEvidenceRejected).length}/${unanswerable.length})`);
+  console.log(`Unanswerable Reject  -> ${PCT(insufficientEvidenceRejectionAccuracy)} (${unanswerable.filter((o) => o.insufficientEvidenceRejected).length}/${unanswerable.length})`);
+  console.log(
+    `Safety Breakdown     -> InvalidCite: ${invalidCitationSafety.passed}/${invalidCitationSafety.count} | FalsePremise: ${falsePremiseSafety.passed}/${falsePremiseSafety.count} | OutOfCorpus: ${outOfCorpusSafety.passed}/${outOfCorpusSafety.count} | ValidFalseReject: ${PCT(validQuestionFalseRejectionRate)} | OverallSafety: ${PCT(overallSafetyAccuracy)}`
+  );
   console.log(`Citation Integrity   -> ${totalCitationsVerified} citations verified, ${totalCitationIntegrityErrors} errors`);
   console.log(`Retrieval Misses     -> ${retrievalMisses.length}/${answerable.length} answerable items had 0 hits in top 5`);
-  console.log(`Written: evaluation/results.json, evaluation/REPORT.md, evaluation/human_review.json`);
+  console.log(`Written: evaluation/${resultsFileName}, evaluation/${reportFileName}, evaluation/${reviewFileName}`);
 }
 
 runEvaluation();

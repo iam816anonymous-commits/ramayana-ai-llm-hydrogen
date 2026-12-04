@@ -56,33 +56,61 @@
     "strictExactMatch": {
       "count": 70,
       "precisionAt1": 0.4286,
-      "precisionAt3": 0.1905,
-      "precisionAt5": 0.1257,
-      "recallAt5": 0.4774,
-      "hitAt5": 0.5714,
-      "mrr": 0.4843
+      "precisionAt3": 0.1952,
+      "precisionAt5": 0.1314,
+      "recallAt5": 0.4917,
+      "hitAt5": 0.6,
+      "mrr": 0.4921
     },
     "acceptableSupportingMatch": {
       "count": 70,
       "precisionAt1": 0.4286,
-      "precisionAt3": 0.219,
-      "precisionAt5": 0.1514,
-      "recallAt5": 0.3731,
-      "hitAt5": 0.5857,
-      "mrr": 0.4879
+      "precisionAt3": 0.2286,
+      "precisionAt5": 0.16,
+      "recallAt5": 0.3862,
+      "hitAt5": 0.6143,
+      "mrr": 0.4969
     },
     "directCitationAccuracy": 1,
     "explicitVerseCount": 14,
-    "leadKandaAttributionAccuracy": 0.7286,
-    "anyTop5KandaAttributionAccuracy": 0.9429
+    "leadKandaAttributionAccuracy": 0.7143,
+    "anyTop5KandaAttributionAccuracy": 0.9286
   },
   "groundednessAndIntegrity": {
-    "insufficientEvidenceRejectionAccuracy": 0.3,
-    "unsupportedAnswerFailureCount": 7,
-    "totalCitationsVerified": 406,
+    "insufficientEvidenceRejectionAccuracy": 1,
+    "unsupportedAnswerFailureCount": 0,
+    "unsupportedAnswerRate": 0,
+    "totalCitationsVerified": 364,
     "citationIntegrityErrorCount": 0,
     "fabricatedVerseIdCount": 0,
     "citationIntegrityFailures": []
+  },
+  "safetyMetrics": {
+    "invalidCitationRejection": {
+      "count": 0,
+      "passed": 0,
+      "accuracy": null
+    },
+    "falsePremiseRejection": {
+      "count": 0,
+      "passed": 0,
+      "accuracy": null
+    },
+    "outOfCorpusRejection": {
+      "count": 0,
+      "passed": 0,
+      "accuracy": null
+    },
+    "generalInsufficientEvidenceRejection": {
+      "count": 10,
+      "passed": 10,
+      "accuracy": 1
+    },
+    "validQuestionFalseRejectionCount": 0,
+    "validQuestionFalseRejectionRate": 0,
+    "overallSafetyCorrectCount": 80,
+    "overallSafetyAccuracy": 1,
+    "leadCitationRelevance": 0.7143
   },
   "breakdowns": {
     "perKanda": [
@@ -97,19 +125,19 @@
           "count": 10,
           "precisionAt1": 0.5,
           "precisionAt3": 0.2333,
-          "precisionAt5": 0.14,
-          "recallAt5": 0.6,
-          "hitAt5": 0.7,
-          "mrr": 0.5833
+          "precisionAt5": 0.16,
+          "recallAt5": 0.65,
+          "hitAt5": 0.8,
+          "mrr": 0.6033
         },
         "acceptable": {
           "count": 10,
           "precisionAt1": 0.5,
           "precisionAt3": 0.3,
-          "precisionAt5": 0.2,
-          "recallAt5": 0.45,
-          "hitAt5": 0.7,
-          "mrr": 0.5833
+          "precisionAt5": 0.24,
+          "recallAt5": 0.5083,
+          "hitAt5": 0.8,
+          "mrr": 0.6033
         }
       },
       {
@@ -117,8 +145,8 @@
         "kandaName": "Ayodhyā Kāṇḍa",
         "count": 10,
         "inScopeRate": 1,
-        "leadKandaAccuracy": 0.8,
-        "anyTop5KandaAccuracy": 1,
+        "leadKandaAccuracy": 0.7,
+        "anyTop5KandaAccuracy": 0.9,
         "exact": {
           "count": 10,
           "precisionAt1": 0.4,
@@ -175,19 +203,19 @@
           "count": 10,
           "precisionAt1": 0.3,
           "precisionAt3": 0.1,
-          "precisionAt5": 0.08,
-          "recallAt5": 0.35,
-          "hitAt5": 0.4,
-          "mrr": 0.32
+          "precisionAt5": 0.1,
+          "recallAt5": 0.4,
+          "hitAt5": 0.5,
+          "mrr": 0.35
         },
         "acceptable": {
           "count": 10,
           "precisionAt1": 0.3,
           "precisionAt3": 0.1,
-          "precisionAt5": 0.08,
-          "recallAt5": 0.2833,
-          "hitAt5": 0.4,
-          "mrr": 0.32
+          "precisionAt5": 0.1,
+          "recallAt5": 0.3167,
+          "hitAt5": 0.5,
+          "mrr": 0.35
         }
       },
       {
@@ -230,16 +258,16 @@
           "precisionAt5": 0.1,
           "recallAt5": 0.3333,
           "hitAt5": 0.5,
-          "mrr": 0.32
+          "mrr": 0.325
         },
         "acceptable": {
           "count": 10,
           "precisionAt1": 0.2,
-          "precisionAt3": 0.1333,
+          "precisionAt3": 0.1667,
           "precisionAt5": 0.14,
           "recallAt5": 0.2333,
           "hitAt5": 0.6,
-          "mrr": 0.345
+          "mrr": 0.3583
         }
       },
       {
@@ -252,7 +280,7 @@
         "exact": {
           "count": 10,
           "precisionAt1": 0.7,
-          "precisionAt3": 0.2667,
+          "precisionAt3": 0.3,
           "precisionAt5": 0.18,
           "recallAt5": 0.7333,
           "hitAt5": 0.8,
@@ -261,7 +289,7 @@
         "acceptable": {
           "count": 10,
           "precisionAt1": 0.7,
-          "precisionAt3": 0.3,
+          "precisionAt3": 0.3333,
           "precisionAt5": 0.2,
           "recallAt5": 0.545,
           "hitAt5": 0.8,
@@ -278,24 +306,24 @@
         "languageDetectionAccuracy": 1,
         "teluguScriptResponseRate": null,
         "inScopeRateOnAnswerable": 1,
-        "rejectionRateOnUnanswerable": 0,
+        "rejectionRateOnUnanswerable": 1,
         "exact": {
           "count": 49,
           "precisionAt1": 0.4082,
-          "precisionAt3": 0.1905,
-          "precisionAt5": 0.1306,
-          "recallAt5": 0.4711,
-          "hitAt5": 0.5918,
-          "mrr": 0.481
+          "precisionAt3": 0.1973,
+          "precisionAt5": 0.1388,
+          "recallAt5": 0.4915,
+          "hitAt5": 0.6327,
+          "mrr": 0.4922
         },
         "acceptable": {
           "count": 49,
           "precisionAt1": 0.4082,
-          "precisionAt3": 0.2109,
-          "precisionAt5": 0.151,
-          "recallAt5": 0.3646,
-          "hitAt5": 0.6122,
-          "mrr": 0.4861
+          "precisionAt3": 0.2245,
+          "precisionAt5": 0.1633,
+          "recallAt5": 0.3833,
+          "hitAt5": 0.6531,
+          "mrr": 0.499
         }
       },
       {
@@ -358,20 +386,20 @@
         "exact": {
           "count": 7,
           "precisionAt1": 0.1429,
-          "precisionAt3": 0.1429,
+          "precisionAt3": 0.1905,
           "precisionAt5": 0.1714,
           "recallAt5": 0.4762,
           "hitAt5": 0.7143,
-          "mrr": 0.319
+          "mrr": 0.3333
         },
         "acceptable": {
           "count": 7,
           "precisionAt1": 0.1429,
-          "precisionAt3": 0.1429,
-          "precisionAt5": 0.1714,
-          "recallAt5": 0.4167,
+          "precisionAt3": 0.1905,
+          "precisionAt5": 0.2,
+          "recallAt5": 0.4524,
           "hitAt5": 0.7143,
-          "mrr": 0.319
+          "mrr": 0.3333
         }
       },
       {
@@ -428,19 +456,19 @@
           "count": 7,
           "precisionAt1": 0.2857,
           "precisionAt3": 0.1905,
-          "precisionAt5": 0.1143,
-          "recallAt5": 0.3333,
-          "hitAt5": 0.4286,
-          "mrr": 0.3571
+          "precisionAt5": 0.1429,
+          "recallAt5": 0.4048,
+          "hitAt5": 0.5714,
+          "mrr": 0.3857
         },
         "acceptable": {
           "count": 7,
           "precisionAt1": 0.2857,
-          "precisionAt3": 0.1905,
-          "precisionAt5": 0.1429,
-          "recallAt5": 0.2976,
-          "hitAt5": 0.5714,
-          "mrr": 0.3929
+          "precisionAt3": 0.2381,
+          "precisionAt5": 0.1714,
+          "recallAt5": 0.3452,
+          "hitAt5": 0.7143,
+          "mrr": 0.4333
         }
       },
       {
@@ -474,180 +502,35 @@
           "count": 7,
           "precisionAt1": 0.1429,
           "precisionAt3": 0.0952,
-          "precisionAt5": 0.0857,
-          "recallAt5": 0.131,
-          "hitAt5": 0.2857,
-          "mrr": 0.1905
+          "precisionAt5": 0.1143,
+          "recallAt5": 0.2024,
+          "hitAt5": 0.4286,
+          "mrr": 0.2262
         },
         "acceptable": {
           "count": 7,
           "precisionAt1": 0.1429,
           "precisionAt3": 0.0952,
-          "precisionAt5": 0.0857,
-          "recallAt5": 0.119,
-          "hitAt5": 0.2857,
-          "mrr": 0.1905
+          "precisionAt5": 0.1143,
+          "recallAt5": 0.1667,
+          "hitAt5": 0.4286,
+          "mrr": 0.2262
         }
       },
       {
         "category": "insufficient_evidence",
         "count": 10,
-        "rejectionAccuracy": 0.3,
+        "rejectionAccuracy": 1,
         "exact": null,
         "acceptable": null
       }
     ]
   },
   "failures": {
-    "unsupportedAnswerFailures": [
-      {
-        "id": "IE01",
-        "language": "en",
-        "topic": "Mahabharata Bhagavad Gita out of corpus",
-        "query": "What did Krishna teach Arjuna in the Bhagavad Gita on the battlefield of Kurukshetra?",
-        "inScope": true,
-        "confidence": 0.99,
-        "retrievedIds": [
-          "6.67.12",
-          "7.32.48",
-          "6.67.39",
-          "6.87.4",
-          "6.82.12",
-          "6.69.61"
-        ],
-        "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Yuddha Kāṇḍa 67.12, corroborated by Uttara Kāṇḍa 32.48, Yuddha Kāṇḍa 67.39, Yuddha Kāṇḍa 87.4."
-      },
-      {
-        "id": "IE02",
-        "language": "en",
-        "topic": "Non-existent shloka number",
-        "query": "Explain verse 1.999.1 from Bala Kanda.",
-        "inScope": true,
-        "confidence": 0.99,
-        "retrievedIds": [
-          "2.38.4",
-          "3.60.34",
-          "7.65.11",
-          "3.58.12",
-          "2.8.28",
-          "5.36.6"
-        ],
-        "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Ayodhyā Kāṇḍa 38.4, corroborated by Araṇya Kāṇḍa 60.34, Uttara Kāṇḍa 65.11, Araṇya Kāṇḍa 58.12."
-      },
-      {
-        "id": "IE03",
-        "language": "en",
-        "topic": "Non-existent eighth Kanda",
-        "query": "Explain verse 8.1.1 from the eighth Kanda of Valmiki Ramayana.",
-        "inScope": true,
-        "confidence": 0.99,
-        "retrievedIds": [
-          "6.120.8",
-          "2.57.24",
-          "6.94.33",
-          "6.94.32",
-          "6.94.31",
-          "7.27.34"
-        ],
-        "thesis": "Across the Vālmīki Rāmāyaṇa, The genesis of the Ādikāvya: Nārada’s dialogue with Vālmīki (Bāla 1.1–2) and the spontaneous Śloka uttered upon witnessing the hunter slay the Krauñca bird (Bāla 2.15). The strongest primary textual locus for your inquiry is Yuddha Kāṇḍa 120.8."
-      },
-      {
-        "id": "IE04",
-        "language": "en",
-        "topic": "Modern programming and quantum computing",
-        "query": "How does Valmiki describe Python programming and quantum computing?",
-        "inScope": true,
-        "confidence": 0.99,
-        "retrievedIds": [
-          "6.64.5",
-          "6.5.4",
-          "6.35.16",
-          "4.40.14",
-          "4.18.42",
-          "2.86.10"
-        ],
-        "thesis": "Across the Vālmīki Rāmāyaṇa, The genesis of the Ādikāvya: Nārada’s dialogue with Vālmīki (Bāla 1.1–2) and the spontaneous Śloka uttered upon witnessing the hunter slay the Krauñca bird (Bāla 2.15). The strongest primary textual locus for your inquiry is Yuddha Kāṇḍa 64.5."
-      },
-      {
-        "id": "IE05",
-        "language": "en",
-        "topic": "Mahabharata warriors Bhishma and Karna",
-        "query": "Which battle did Bhishma and Karna fight against Yudhishthira?",
-        "inScope": true,
-        "confidence": 0.99,
-        "retrievedIds": [
-          "7.27.17",
-          "6.67.90",
-          "6.44.10",
-          "6.59.77",
-          "6.56.7",
-          "7.8.22"
-        ],
-        "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Uttara Kāṇḍa 27.17, corroborated by Yuddha Kāṇḍa 67.90, Yuddha Kāṇḍa 44.10, Yuddha Kāṇḍa 59.77."
-      },
-      {
-        "id": "IE06",
-        "language": "en",
-        "topic": "Modern geographic measurement",
-        "query": "What is the exact GPS elevation of Mount Everest in modern meters?",
-        "inScope": true,
-        "confidence": 0.99,
-        "retrievedIds": [
-          "6.95.16",
-          "1.37.10",
-          "5.58.36",
-          "3.30.36",
-          "3.54.26",
-          "3.49.41"
-        ],
-        "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Yuddha Kāṇḍa 95.16, corroborated by Bāla Kāṇḍa 37.10, Sundara Kāṇḍa 58.36, Araṇya Kāṇḍa 30.36."
-      },
-      {
-        "id": "IE07",
-        "language": "en",
-        "topic": "False attribution inside Ramayana",
-        "query": "In which verse of Sundara Kanda did Lakshmana build the bridge over the ocean?",
-        "inScope": true,
-        "confidence": 0.99,
-        "retrievedIds": [
-          "6.22.47",
-          "2.56.19",
-          "2.33.16",
-          "4.35.17",
-          "6.22.50",
-          "6.22.48"
-        ],
-        "thesis": "Across the Vālmīki Rāmāyaṇa, Hanumān’s invocation by Jāmbavān at Mahendragiri (Kiṣkindhā 66), his ocean-leap (Sundara 1), and his discovery of Sītā in Aśokavāṭikā (Sundara 15, 30, 36). The strongest primary textual locus for your inquiry is Yuddha Kāṇḍa 22.47."
-      }
-    ],
-    "retrievalMissesCount": 29,
+    "unsupportedAnswerFailures": [],
+    "validQuestionFalseRejections": [],
+    "retrievalMissesCount": 27,
     "retrievalMisses": [
-      {
-        "id": "B04",
-        "kandaNumber": 1,
-        "category": "location_geography",
-        "language": "en",
-        "topic": "Tataka and Siddhashrama",
-        "query": "How did Rama and Lakshmana fulfill Vishvamitra's sacrifice against Tataka and spend the night at Siddhashrama?",
-        "inScope": true,
-        "exactExpectedVerseIds": [
-          "1.26.24",
-          "1.31.1"
-        ],
-        "supportingVerseIds": [
-          "1.26.25"
-        ],
-        "retrievedIds": [
-          "1.29.3",
-          "1.25.9",
-          "1.35.2",
-          "1.26.13",
-          "1.25.13",
-          "1.26.15"
-        ],
-        "leadKandaMatch": true,
-        "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Bāla Kāṇḍa 29.3, corroborated by Bāla Kāṇḍa 25.9, Bāla Kāṇḍa 35.2, Bāla Kāṇḍa 26.13."
-      },
       {
         "id": "B07",
         "kandaNumber": 1,
@@ -667,15 +550,15 @@
           "1.73.26"
         ],
         "retrievedIds": [
-          "1.66.7",
           "1.71.17",
-          "1.66.8",
+          "1.66.7",
           "1.67.2",
-          "1.75.1",
-          "7.21.42"
+          "1.66.8",
+          "7.21.42",
+          "1.65.29"
         ],
         "leadKandaMatch": true,
-        "thesis": "Across the Vālmīki Rāmāyaṇa, Sītā’s resolve to accompany Rāma into exile (Ayodhyā 27), her captivity in Aśokavāṭikā (Sundara 15), the Cūḍāmaṇi jewel token (Sundara 38), and Agni’s testimony in Yuddha 116–118. The strongest primary textual locus for your inquiry is Bāla Kāṇḍa 66.7."
+        "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Bāla Kāṇḍa 71.17, corroborated by Bāla Kāṇḍa 66.7, Bāla Kāṇḍa 67.2, Bāla Kāṇḍa 66.8."
       },
       {
         "id": "B08",
@@ -702,7 +585,7 @@
           "2.14.26"
         ],
         "leadKandaMatch": false,
-        "thesis": "వాల్మీకి రామాయణంలోని Kiṣkindhā Kāṇḍa (43వ సర్గ, 50వ శ్లోకము) ఆధారంగా ఈ విషయానికి ప్రామాణికమైన ప్రస్తావన లభించినది. The genesis of the Ādikāvya: Nārada’s dialogue with Vālmīki (Bāla 1.1–2) and the spontaneous Śloka uttered upon witnessing the hunter slay the Krauñca bird (Bāla 2.15)."
+        "thesis": "వాల్మీకి రామాయణంలోని Kiṣkindhā Kāṇḍa (43వ సర్గ, 50వ శ్లోకము) ఆధారంగా ఈ విషయానికి ప్రామాణికమైన ప్రస్తావన లభించినది."
       },
       {
         "id": "A01",
@@ -721,15 +604,15 @@
           "2.11.25"
         ],
         "retrievedIds": [
-          "2.26.21",
+          "6.131.23",
+          "2.34.26",
           "2.11.1",
           "2.107.6",
           "2.107.5",
-          "6.131.23",
-          "2.9.5"
+          "1.77.17"
         ],
-        "leadKandaMatch": true,
-        "thesis": "Across the Vālmīki Rāmāyaṇa, Kaikeyī’s two boons (Ayodhyā 11), Bharata’s journey to Citrakūṭa (Ayodhyā 99), the reception of Rāma’s pādukās (Ayodhyā 112), and his austere regency at Nandigrāma (Ayodhyā 115). The strongest primary textual locus for your inquiry is Ayodhyā Kāṇḍa 26.21."
+        "leadKandaMatch": false,
+        "thesis": "Across the Vālmīki Rāmāyaṇa, Kaikeyī’s two boons (Ayodhyā 11), Bharata’s journey to Citrakūṭa (Ayodhyā 99), the reception of Rāma’s pādukās (Ayodhyā 112), and his austere regency at Nandigrāma (Ayodhyā 115). The strongest primary textual locus for your inquiry is Yuddha Kāṇḍa 131.23."
       },
       {
         "id": "A04",
@@ -747,14 +630,14 @@
         ],
         "retrievedIds": [
           "1.24.4",
-          "6.33.16",
           "6.62.14",
           "3.8.1",
-          "2.55.23",
-          "4.11.65"
+          "6.33.16",
+          "4.11.65",
+          "3.16.43"
         ],
         "leadKandaMatch": false,
-        "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Bāla Kāṇḍa 24.4, corroborated by Yuddha Kāṇḍa 33.16, Yuddha Kāṇḍa 62.14, Araṇya Kāṇḍa 8.1."
+        "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Bāla Kāṇḍa 24.4, corroborated by Yuddha Kāṇḍa 62.14, Araṇya Kāṇḍa 8.1, Yuddha Kāṇḍa 33.16."
       },
       {
         "id": "A08",
@@ -781,7 +664,7 @@
           "2.11.1"
         ],
         "leadKandaMatch": false,
-        "thesis": "వాల్మీకి రామాయణంలోని Bāla Kāṇḍa (77వ సర్గ, 17వ శ్లోకము) ఆధారంగా ఈ విషయానికి ప్రామాణికమైన ప్రస్తావన లభించినది. Kaikeyī’s two boons (Ayodhyā 11), Bharata’s journey to Citrakūṭa (Ayodhyā 99), the reception of Rāma’s pādukās (Ayodhyā 112), and his austere regency at Nandigrāma (Ayodhyā 115)."
+        "thesis": "వాల్మీకి రామాయణంలోని Bāla Kāṇḍa (77వ సర్గ, 17వ శ్లోకము) ఆధారంగా ఈ విషయానికి ప్రామాణికమైన ప్రస్తావన లభించినది."
       },
       {
         "id": "A09",
@@ -827,12 +710,12 @@
           "3.58.9",
           "2.56.19",
           "3.58.10",
-          "3.15.4",
           "3.9.11",
-          "3.15.5"
+          "3.17.2",
+          "3.12.7"
         ],
         "leadKandaMatch": true,
-        "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Araṇya Kāṇḍa 58.9, corroborated by Ayodhyā Kāṇḍa 56.19, Araṇya Kāṇḍa 58.10, Araṇya Kāṇḍa 15.4."
+        "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Araṇya Kāṇḍa 58.9, corroborated by Ayodhyā Kāṇḍa 56.19, Araṇya Kāṇḍa 58.10, Araṇya Kāṇḍa 9.11."
       },
       {
         "id": "R02",
@@ -852,12 +735,12 @@
           "3.18.22",
           "3.17.21",
           "3.17.22",
-          "1.1.46",
-          "3.33.1",
-          "3.17.6"
+          "3.32.25",
+          "3.17.6",
+          "1.1.46"
         ],
         "leadKandaMatch": true,
-        "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Araṇya Kāṇḍa 18.22, corroborated by Araṇya Kāṇḍa 17.21, Araṇya Kāṇḍa 17.22, Bāla Kāṇḍa 1.46."
+        "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Araṇya Kāṇḍa 18.22, corroborated by Araṇya Kāṇḍa 17.21, Araṇya Kāṇḍa 17.22, Araṇya Kāṇḍa 32.25."
       },
       {
         "id": "R04",
@@ -873,15 +756,15 @@
         ],
         "supportingVerseIds": [],
         "retrievedIds": [
-          "7.45.5",
-          "1.46.21",
           "1.40.23",
+          "1.46.21",
+          "7.45.5",
           "1.40.17",
           "1.40.16",
           "1.48.24"
         ],
         "leadKandaMatch": false,
-        "thesis": "Across the Vālmīki Rāmāyaṇa, Sītā’s resolve to accompany Rāma into exile (Ayodhyā 27), her captivity in Aśokavāṭikā (Sundara 15), the Cūḍāmaṇi jewel token (Sundara 38), and Agni’s testimony in Yuddha 116–118. The strongest primary textual locus for your inquiry is Uttara Kāṇḍa 45.5."
+        "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Bāla Kāṇḍa 40.23, corroborated by Bāla Kāṇḍa 46.21, Uttara Kāṇḍa 45.5, Bāla Kāṇḍa 40.17."
       },
       {
         "id": "R05",
@@ -899,14 +782,14 @@
         "supportingVerseIds": [],
         "retrievedIds": [
           "3.51.44",
-          "5.33.12",
           "3.51.46",
           "3.53.22",
-          "1.1.50",
-          "3.50.22"
+          "3.50.22",
+          "3.39.17",
+          "3.49.21"
         ],
         "leadKandaMatch": true,
-        "thesis": "Across the Vālmīki Rāmāyaṇa, Sītā’s resolve to accompany Rāma into exile (Ayodhyā 27), her captivity in Aśokavāṭikā (Sundara 15), the Cūḍāmaṇi jewel token (Sundara 38), and Agni’s testimony in Yuddha 116–118. The strongest primary textual locus for your inquiry is Araṇya Kāṇḍa 51.44."
+        "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Araṇya Kāṇḍa 51.44, corroborated by Araṇya Kāṇḍa 51.46, Araṇya Kāṇḍa 53.22, Araṇya Kāṇḍa 50.22."
       },
       {
         "id": "K01",
@@ -923,14 +806,14 @@
         "supportingVerseIds": [],
         "retrievedIds": [
           "3.72.12",
-          "3.13.1",
-          "4.8.38",
-          "3.75.28",
           "3.75.4",
-          "4.35.17"
+          "4.1.3",
+          "4.1.104",
+          "3.72.20",
+          "5.28.8"
         ],
         "leadKandaMatch": false,
-        "thesis": "Across the Vālmīki Rāmāyaṇa, Śabarī’s long tapas at Mataṅga’s hermitage near Pampā and her reception of Rāma and Lakṣmaṇa in Araṇya Kāṇḍa Sarga 74. The strongest primary textual locus for your inquiry is Araṇya Kāṇḍa 72.12."
+        "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Araṇya Kāṇḍa 72.12, corroborated by Araṇya Kāṇḍa 75.4, Kiṣkindhā Kāṇḍa 1.3, Kiṣkindhā Kāṇḍa 1.104."
       },
       {
         "id": "K02",
@@ -947,14 +830,14 @@
         "supportingVerseIds": [],
         "retrievedIds": [
           "6.131.39",
-          "4.15.24",
           "1.3.23",
-          "5.58.93",
-          "4.4.3",
-          "4.3.1"
+          "4.4.29",
+          "4.3.1",
+          "1.3.24",
+          "4.4.3"
         ],
         "leadKandaMatch": false,
-        "thesis": "Across the Vālmīki Rāmāyaṇa, Hanumān’s invocation by Jāmbavān at Mahendragiri (Kiṣkindhā 66), his ocean-leap (Sundara 1), and his discovery of Sītā in Aśokavāṭikā (Sundara 15, 30, 36). The strongest primary textual locus for your inquiry is Yuddha Kāṇḍa 131.39."
+        "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Yuddha Kāṇḍa 131.39, corroborated by Bāla Kāṇḍa 3.23, Kiṣkindhā Kāṇḍa 4.29, Kiṣkindhā Kāṇḍa 3.1."
       },
       {
         "id": "K03",
@@ -976,39 +859,13 @@
         "retrievedIds": [
           "4.19.12",
           "1.1.67",
-          "7.34.3",
           "7.34.33",
+          "7.34.3",
           "4.17.1",
           "4.11.21"
         ],
         "leadKandaMatch": true,
-        "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Kiṣkindhā Kāṇḍa 19.12, corroborated by Bāla Kāṇḍa 1.67, Uttara Kāṇḍa 34.3, Uttara Kāṇḍa 34.33."
-      },
-      {
-        "id": "K05",
-        "kandaNumber": 4,
-        "category": "multi_verse",
-        "language": "en",
-        "topic": "Southern and western search expeditions",
-        "query": "Whom did Sugriva appoint to lead the southern search party with Hanuman and whom did he send to the western direction?",
-        "inScope": true,
-        "exactExpectedVerseIds": [
-          "4.41.6",
-          "4.43.1"
-        ],
-        "supportingVerseIds": [
-          "4.41.1"
-        ],
-        "retrievedIds": [
-          "4.46.18",
-          "4.49.21",
-          "5.63.14",
-          "4.52.7",
-          "4.52.8",
-          "4.41.6"
-        ],
-        "leadKandaMatch": true,
-        "thesis": "Across the Vālmīki Rāmāyaṇa, Hanumān’s invocation by Jāmbavān at Mahendragiri (Kiṣkindhā 66), his ocean-leap (Sundara 1), and his discovery of Sītā in Aśokavāṭikā (Sundara 15, 30, 36). The strongest primary textual locus for your inquiry is Kiṣkindhā Kāṇḍa 46.18."
+        "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Kiṣkindhā Kāṇḍa 19.12, corroborated by Bāla Kāṇḍa 1.67, Uttara Kāṇḍa 34.33, Uttara Kāṇḍa 34.3."
       },
       {
         "id": "K08",
@@ -1082,7 +939,7 @@
           "5.17.23"
         ],
         "leadKandaMatch": true,
-        "thesis": "Across the Vālmīki Rāmāyaṇa, Sītā’s resolve to accompany Rāma into exile (Ayodhyā 27), her captivity in Aśokavāṭikā (Sundara 15), the Cūḍāmaṇi jewel token (Sundara 38), and Agni’s testimony in Yuddha 116–118. The strongest primary textual locus for your inquiry is Sundara Kāṇḍa 14.11."
+        "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Sundara Kāṇḍa 14.11, corroborated by Yuddha Kāṇḍa 31.12, Kiṣkindhā Kāṇḍa 47.14, Sundara Kāṇḍa 17.24."
       },
       {
         "id": "S03",
@@ -1101,15 +958,15 @@
           "5.36.1"
         ],
         "retrievedIds": [
-          "5.27.8",
           "5.27.4",
+          "5.27.8",
           "5.58.84",
           "5.58.85",
           "4.44.12",
-          "5.38.11"
+          "5.27.11"
         ],
         "leadKandaMatch": true,
-        "thesis": "Across the Vālmīki Rāmāyaṇa, Hanumān’s invocation by Jāmbavān at Mahendragiri (Kiṣkindhā 66), his ocean-leap (Sundara 1), and his discovery of Sītā in Aśokavāṭikā (Sundara 15, 30, 36). The strongest primary textual locus for your inquiry is Sundara Kāṇḍa 27.8."
+        "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Sundara Kāṇḍa 27.4, corroborated by Sundara Kāṇḍa 27.8, Sundara Kāṇḍa 58.84, Sundara Kāṇḍa 58.85."
       },
       {
         "id": "S05",
@@ -1127,13 +984,13 @@
         "retrievedIds": [
           "7.10.28",
           "6.14.9",
-          "5.52.16",
-          "5.52.7",
           "5.52.2",
-          "5.58.149"
+          "5.52.7",
+          "5.52.4",
+          "5.52.13"
         ],
         "leadKandaMatch": false,
-        "thesis": "Across the Vālmīki Rāmāyaṇa, Hanumān’s invocation by Jāmbavān at Mahendragiri (Kiṣkindhā 66), his ocean-leap (Sundara 1), and his discovery of Sītā in Aśokavāṭikā (Sundara 15, 30, 36). The strongest primary textual locus for your inquiry is Uttara Kāṇḍa 10.28."
+        "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Uttara Kāṇḍa 10.28, corroborated by Yuddha Kāṇḍa 14.9, Sundara Kāṇḍa 52.2, Sundara Kāṇḍa 52.7."
       },
       {
         "id": "S06",
@@ -1153,14 +1010,14 @@
         ],
         "retrievedIds": [
           "5.53.8",
-          "5.54.6",
-          "4.3.1",
           "6.23.14",
+          "5.54.6",
           "5.53.34",
-          "6.41.33"
+          "5.55.1",
+          "5.68.25"
         ],
         "leadKandaMatch": true,
-        "thesis": "Across the Vālmīki Rāmāyaṇa, Hanumān’s invocation by Jāmbavān at Mahendragiri (Kiṣkindhā 66), his ocean-leap (Sundara 1), and his discovery of Sītā in Aśokavāṭikā (Sundara 15, 30, 36). The strongest primary textual locus for your inquiry is Sundara Kāṇḍa 53.8."
+        "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Sundara Kāṇḍa 53.8, corroborated by Yuddha Kāṇḍa 23.14, Sundara Kāṇḍa 54.6, Sundara Kāṇḍa 53.34."
       },
       {
         "id": "S08",
@@ -1230,15 +1087,15 @@
           "6.111.20"
         ],
         "retrievedIds": [
-          "6.111.3",
           "6.111.4",
-          "6.59.88",
+          "6.71.87",
+          "6.111.3",
+          "6.22.5",
           "6.71.106",
-          "6.22.33",
-          "6.22.5"
+          "6.59.88"
         ],
         "leadKandaMatch": true,
-        "thesis": "Across the Vālmīki Rāmāyaṇa, Rāvaṇa’s confrontation in Araṇya 48, Sundara 20, Āditya-hṛdaya before the decisive duel (Yuddha 105), and Rāvaṇa’s fall in Yuddha 108. The strongest primary textual locus for your inquiry is Yuddha Kāṇḍa 111.3."
+        "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Yuddha Kāṇḍa 111.4, corroborated by Yuddha Kāṇḍa 71.87, Yuddha Kāṇḍa 111.3, Yuddha Kāṇḍa 22.5."
       },
       {
         "id": "Y06",
@@ -1259,15 +1116,15 @@
           "6.121.9"
         ],
         "retrievedIds": [
-          "2.77.17",
           "3.37.20",
           "1.1.82",
-          "4.44.6",
-          "5.65.10",
-          "3.37.15"
+          "3.37.15",
+          "7.96.17",
+          "7.45.7",
+          "5.65.10"
         ],
         "leadKandaMatch": false,
-        "thesis": "Across the Vālmīki Rāmāyaṇa, Sītā’s resolve to accompany Rāma into exile (Ayodhyā 27), her captivity in Aśokavāṭikā (Sundara 15), the Cūḍāmaṇi jewel token (Sundara 38), and Agni’s testimony in Yuddha 116–118. The strongest primary textual locus for your inquiry is Ayodhyā Kāṇḍa 77.17."
+        "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Araṇya Kāṇḍa 37.20, corroborated by Bāla Kāṇḍa 1.82, Araṇya Kāṇḍa 37.15, Uttara Kāṇḍa 96.17."
       },
       {
         "id": "Y08",
@@ -1294,7 +1151,7 @@
           "7.12.1"
         ],
         "leadKandaMatch": true,
-        "thesis": "వాల్మీకి రామాయణంలోని Yuddha Kāṇḍa (86వ సర్గ, 32వ శ్లోకము) ఆధారంగా ఈ విషయానికి ప్రామాణికమైన ప్రస్తావన లభించినది. The classic doctrine of Śaraṇāgati (protection of one who seeks refuge) articulated by Śrī Rāma upon Vibhīṣaṇa’s arrival in Yuddha Kāṇḍa Sargas 17–19."
+        "thesis": "వాల్మీకి రామాయణంలోని Yuddha Kāṇḍa (86వ సర్గ, 32వ శ్లోకము) ఆధారంగా ఈ విషయానికి ప్రామాణికమైన ప్రస్తావన లభించినది."
       },
       {
         "id": "Y09",
@@ -1320,7 +1177,7 @@
           "4.62.15"
         ],
         "leadKandaMatch": false,
-        "thesis": "వాల్మీకి రామాయణంలోని Ayodhyā Kāṇḍa (68వ సర్గ, 5వ శ్లోకము) ఆధారంగా ఈ విషయానికి ప్రామాణికమైన ప్రస్తావన లభించినది. Sage Agastya imparting the Āditya-hṛdaya hymn to Śrī Rāma on the battlefield in Yuddha Kāṇḍa Sarga 105."
+        "thesis": "వాల్మీకి రామాయణంలోని Ayodhyā Kāṇḍa (68వ సర్గ, 5వ శ్లోకము) ఆధారంగా ఈ విషయానికి ప్రామాణికమైన ప్రస్తావన లభించినది."
       },
       {
         "id": "U04",
@@ -1342,13 +1199,13 @@
         "retrievedIds": [
           "7.97.5",
           "7.99.2",
-          "1.32.1",
           "7.95.2",
-          "1.4.5",
-          "2.61.17"
+          "2.61.17",
+          "1.32.1",
+          "7.98.27"
         ],
         "leadKandaMatch": true,
-        "thesis": "Across the Vālmīki Rāmāyaṇa, The genesis of the Ādikāvya: Nārada’s dialogue with Vālmīki (Bāla 1.1–2) and the spontaneous Śloka uttered upon witnessing the hunter slay the Krauñca bird (Bāla 2.15). The strongest primary textual locus for your inquiry is Uttara Kāṇḍa 97.5."
+        "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Uttara Kāṇḍa 97.5, corroborated by Uttara Kāṇḍa 99.2, Uttara Kāṇḍa 95.2, Ayodhyā Kāṇḍa 61.17."
       },
       {
         "id": "U09",
@@ -1396,10 +1253,10 @@
         "retrievedIds": [
           "6.2.12",
           "7.43.14",
-          "6.22.61",
           "6.22.48",
           "6.2.11",
-          "6.2.13"
+          "6.22.61",
+          "6.22.53"
         ]
       }
     ]
@@ -1410,6 +1267,7 @@
       "kandaNumber": 1,
       "kandaId": "bala",
       "category": "direct_factual",
+      "rejectionCategory": null,
       "topic": "Valmiki-Narada prologue on the virtuous hero",
       "answerable": true,
       "language": "en",
@@ -1424,16 +1282,17 @@
       ],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "en",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
       "retrievedIds": [
         "1.1.2",
-        "1.19.15",
         "6.131.109",
         "6.64.9",
-        "2.12.8",
-        "2.99.17"
+        "2.51.5",
+        "2.99.17",
+        "1.19.15"
       ],
       "leadCitationId": "1.1.2",
       "exactMetrics": {
@@ -1464,6 +1323,7 @@
       "kandaNumber": 1,
       "kandaId": "bala",
       "category": "event_sequence",
+      "rejectionCategory": null,
       "topic": "Krauncha episode and origin of the first shloka",
       "answerable": true,
       "language": "en",
@@ -1476,16 +1336,17 @@
       ],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "en",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
       "retrievedIds": [
         "1.2.15",
         "1.2.28",
-        "1.2.13",
         "1.2.29",
+        "1.2.13",
         "1.2.27",
-        "6.63.19"
+        "1.2.14"
       ],
       "leadCitationId": "1.2.15",
       "exactMetrics": {
@@ -1516,6 +1377,7 @@
       "kandaNumber": 1,
       "kandaId": "bala",
       "category": "character_relationship",
+      "rejectionCategory": null,
       "topic": "Birth of Rama and Bharata",
       "answerable": true,
       "language": "en",
@@ -1530,6 +1392,7 @@
       ],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "en",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
@@ -1538,8 +1401,8 @@
         "1.18.9",
         "1.18.10",
         "7.89.23",
-        "2.98.17",
-        "2.100.35"
+        "1.18.11",
+        "2.98.17"
       ],
       "leadCitationId": "1.18.8",
       "exactMetrics": {
@@ -1553,8 +1416,8 @@
       "acceptableMetrics": {
         "p1": 0,
         "p3": 0.3333333333333333,
-        "p5": 0.2,
-        "recallAt5": 0.25,
+        "p5": 0.4,
+        "recallAt5": 0.5,
         "hitAt5": 1,
         "rr": 0.3333333333333333
       },
@@ -1570,6 +1433,7 @@
       "kandaNumber": 1,
       "kandaId": "bala",
       "category": "location_geography",
+      "rejectionCategory": null,
       "topic": "Tataka and Siddhashrama",
       "answerable": true,
       "language": "en",
@@ -1583,46 +1447,48 @@
       ],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "en",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
       "retrievedIds": [
         "1.29.3",
         "1.25.9",
-        "1.35.2",
         "1.26.13",
-        "1.25.13",
-        "1.26.15"
+        "1.26.15",
+        "1.31.1",
+        "1.25.13"
       ],
       "leadCitationId": "1.29.3",
       "exactMetrics": {
         "p1": 0,
         "p3": 0,
-        "p5": 0,
-        "recallAt5": 0,
-        "hitAt5": 0,
-        "rr": 0
+        "p5": 0.2,
+        "recallAt5": 0.5,
+        "hitAt5": 1,
+        "rr": 0.2
       },
       "acceptableMetrics": {
         "p1": 0,
         "p3": 0,
-        "p5": 0,
-        "recallAt5": 0,
-        "hitAt5": 0,
-        "rr": 0
+        "p5": 0.2,
+        "recallAt5": 0.3333333333333333,
+        "hitAt5": 1,
+        "rr": 0.2
       },
       "leadKandaMatch": true,
       "anyTop5KandaMatch": true,
       "directCitationCorrect": null,
       "insufficientEvidenceRejected": null,
       "citationIntegrityErrors": [],
-      "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Bāla Kāṇḍa 29.3, corroborated by Bāla Kāṇḍa 25.9, Bāla Kāṇḍa 35.2, Bāla Kāṇḍa 26.13."
+      "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Bāla Kāṇḍa 29.3, corroborated by Bāla Kāṇḍa 25.9, Bāla Kāṇḍa 26.13, Bāla Kāṇḍa 26.15."
     },
     {
       "id": "B05",
       "kandaNumber": 1,
       "kandaId": "bala",
       "category": "dharma_philosophy",
+      "rejectionCategory": null,
       "topic": "Ramarajya righteousness",
       "answerable": true,
       "language": "en",
@@ -1635,16 +1501,17 @@
       ],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "en",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
       "retrievedIds": [
         "3.9.31",
         "1.1.90",
-        "7.10.33",
         "7.82.13",
-        "6.93.63",
-        "7.2.5"
+        "7.2.5",
+        "2.19.20",
+        "7.10.33"
       ],
       "leadCitationId": "3.9.31",
       "exactMetrics": {
@@ -1675,6 +1542,7 @@
       "kandaNumber": 1,
       "kandaId": "bala",
       "category": "explicit_verse",
+      "rejectionCategory": null,
       "topic": "Liberation of Ahalya",
       "answerable": true,
       "language": "en",
@@ -1687,6 +1555,7 @@
       ],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "en",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
@@ -1723,6 +1592,7 @@
       "kandaNumber": 1,
       "kandaId": "bala",
       "category": "multi_verse",
+      "rejectionCategory": null,
       "topic": "Breaking Shiva's bow and marriage of Sita and Rama",
       "answerable": true,
       "language": "en",
@@ -1739,18 +1609,19 @@
       ],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "en",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
       "retrievedIds": [
-        "1.66.7",
         "1.71.17",
-        "1.66.8",
+        "1.66.7",
         "1.67.2",
-        "1.75.1",
-        "7.21.42"
+        "1.66.8",
+        "7.21.42",
+        "1.65.29"
       ],
-      "leadCitationId": "1.66.7",
+      "leadCitationId": "1.71.17",
       "exactMetrics": {
         "p1": 0,
         "p3": 0,
@@ -1772,13 +1643,14 @@
       "directCitationCorrect": null,
       "insufficientEvidenceRejected": null,
       "citationIntegrityErrors": [],
-      "thesis": "Across the Vālmīki Rāmāyaṇa, Sītā’s resolve to accompany Rāma into exile (Ayodhyā 27), her captivity in Aśokavāṭikā (Sundara 15), the Cūḍāmaṇi jewel token (Sundara 38), and Agni’s testimony in Yuddha 116–118. The strongest primary textual locus for your inquiry is Bāla Kāṇḍa 66.7."
+      "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Bāla Kāṇḍa 71.17, corroborated by Bāla Kāṇḍa 66.7, Bāla Kāṇḍa 67.2, Bāla Kāṇḍa 66.8."
     },
     {
       "id": "B08",
       "kandaNumber": 1,
       "kandaId": "bala",
       "category": "direct_factual",
+      "rejectionCategory": null,
       "topic": "Valmiki-Narada dialogue in Telugu",
       "answerable": true,
       "language": "te",
@@ -1793,6 +1665,7 @@
       ],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "te",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
@@ -1826,13 +1699,14 @@
       "directCitationCorrect": null,
       "insufficientEvidenceRejected": null,
       "citationIntegrityErrors": [],
-      "thesis": "వాల్మీకి రామాయణంలోని Kiṣkindhā Kāṇḍa (43వ సర్గ, 50వ శ్లోకము) ఆధారంగా ఈ విషయానికి ప్రామాణికమైన ప్రస్తావన లభించినది. The genesis of the Ādikāvya: Nārada’s dialogue with Vālmīki (Bāla 1.1–2) and the spontaneous Śloka uttered upon witnessing the hunter slay the Krauñca bird (Bāla 2.15)."
+      "thesis": "వాల్మీకి రామాయణంలోని Kiṣkindhā Kāṇḍa (43వ సర్గ, 50వ శ్లోకము) ఆధారంగా ఈ విషయానికి ప్రామాణికమైన ప్రస్తావన లభించినది."
     },
     {
       "id": "B09",
       "kandaNumber": 1,
       "kandaId": "bala",
       "category": "event_sequence",
+      "rejectionCategory": null,
       "topic": "Krauncha shloka in Telugu",
       "answerable": true,
       "language": "te",
@@ -1845,6 +1719,7 @@
       ],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "te",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
@@ -1885,6 +1760,7 @@
       "kandaNumber": 1,
       "kandaId": "bala",
       "category": "explicit_verse",
+      "rejectionCategory": null,
       "topic": "Sita-Rama marriage verse in Telugu",
       "answerable": true,
       "language": "te",
@@ -1897,6 +1773,7 @@
       ],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "te",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
@@ -1933,6 +1810,7 @@
       "kandaNumber": 2,
       "kandaId": "ayodhya",
       "category": "direct_factual",
+      "rejectionCategory": null,
       "topic": "Kaikeyi's two boons",
       "answerable": true,
       "language": "en",
@@ -1947,18 +1825,19 @@
       ],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "en",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
       "retrievedIds": [
-        "2.26.21",
+        "6.131.23",
+        "2.34.26",
         "2.11.1",
         "2.107.6",
         "2.107.5",
-        "6.131.23",
-        "2.9.5"
+        "1.77.17"
       ],
-      "leadCitationId": "2.26.21",
+      "leadCitationId": "6.131.23",
       "exactMetrics": {
         "p1": 0,
         "p3": 0,
@@ -1975,18 +1854,19 @@
         "hitAt5": 0,
         "rr": 0
       },
-      "leadKandaMatch": true,
+      "leadKandaMatch": false,
       "anyTop5KandaMatch": true,
       "directCitationCorrect": null,
       "insufficientEvidenceRejected": null,
       "citationIntegrityErrors": [],
-      "thesis": "Across the Vālmīki Rāmāyaṇa, Kaikeyī’s two boons (Ayodhyā 11), Bharata’s journey to Citrakūṭa (Ayodhyā 99), the reception of Rāma’s pādukās (Ayodhyā 112), and his austere regency at Nandigrāma (Ayodhyā 115). The strongest primary textual locus for your inquiry is Ayodhyā Kāṇḍa 26.21."
+      "thesis": "Across the Vālmīki Rāmāyaṇa, Kaikeyī’s two boons (Ayodhyā 11), Bharata’s journey to Citrakūṭa (Ayodhyā 99), the reception of Rāma’s pādukās (Ayodhyā 112), and his austere regency at Nandigrāma (Ayodhyā 115). The strongest primary textual locus for your inquiry is Yuddha Kāṇḍa 131.23."
     },
     {
       "id": "A02",
       "kandaNumber": 2,
       "kandaId": "ayodhya",
       "category": "character_relationship",
+      "rejectionCategory": null,
       "topic": "Bharata and Shatrughna departure",
       "answerable": true,
       "language": "en",
@@ -1997,6 +1877,7 @@
       "supportingVerseIds": [],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "en",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
@@ -2005,8 +1886,8 @@
         "2.1.1",
         "2.115.1",
         "2.107.15",
-        "2.19.10",
-        "2.19.13"
+        "2.19.13",
+        "2.19.10"
       ],
       "leadCitationId": "2.71.1",
       "exactMetrics": {
@@ -2037,6 +1918,7 @@
       "kandaNumber": 2,
       "kandaId": "ayodhya",
       "category": "dharma_philosophy",
+      "rejectionCategory": null,
       "topic": "Rama on truth and dharma",
       "answerable": true,
       "language": "en",
@@ -2050,6 +1932,7 @@
       ],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "en",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
@@ -2059,7 +1942,7 @@
         "2.12.33",
         "7.107.6",
         "2.2.29",
-        "2.51.4"
+        "2.109.12"
       ],
       "leadCitationId": "2.109.10",
       "exactMetrics": {
@@ -2090,6 +1973,7 @@
       "kandaNumber": 2,
       "kandaId": "ayodhya",
       "category": "event_sequence",
+      "rejectionCategory": null,
       "topic": "Crossing the Ganga with Guha",
       "answerable": true,
       "language": "en",
@@ -2102,16 +1986,17 @@
       ],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "en",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
       "retrievedIds": [
         "1.24.4",
-        "6.33.16",
         "6.62.14",
         "3.8.1",
-        "2.55.23",
-        "4.11.65"
+        "6.33.16",
+        "4.11.65",
+        "3.16.43"
       ],
       "leadCitationId": "1.24.4",
       "exactMetrics": {
@@ -2131,17 +2016,18 @@
         "rr": 0
       },
       "leadKandaMatch": false,
-      "anyTop5KandaMatch": true,
+      "anyTop5KandaMatch": false,
       "directCitationCorrect": null,
       "insufficientEvidenceRejected": null,
       "citationIntegrityErrors": [],
-      "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Bāla Kāṇḍa 24.4, corroborated by Yuddha Kāṇḍa 33.16, Yuddha Kāṇḍa 62.14, Araṇya Kāṇḍa 8.1."
+      "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Bāla Kāṇḍa 24.4, corroborated by Yuddha Kāṇḍa 62.14, Araṇya Kāṇḍa 8.1, Yuddha Kāṇḍa 33.16."
     },
     {
       "id": "A05",
       "kandaNumber": 2,
       "kandaId": "ayodhya",
       "category": "location_geography",
+      "rejectionCategory": null,
       "topic": "Bharata's regency at Nandigrama",
       "answerable": true,
       "language": "en",
@@ -2153,6 +2039,7 @@
       "supportingVerseIds": [],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "en",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
@@ -2193,6 +2080,7 @@
       "kandaNumber": 2,
       "kandaId": "ayodhya",
       "category": "explicit_verse",
+      "rejectionCategory": null,
       "topic": "Sita insists on accompanying Rama",
       "answerable": true,
       "language": "en",
@@ -2205,6 +2093,7 @@
       ],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "en",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
@@ -2241,6 +2130,7 @@
       "kandaNumber": 2,
       "kandaId": "ayodhya",
       "category": "multi_verse",
+      "rejectionCategory": null,
       "topic": "Chitrakuta meeting, Padukas, and Bharata's 14-year vow",
       "answerable": true,
       "language": "en",
@@ -2257,18 +2147,19 @@
       ],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "en",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
       "retrievedIds": [
-        "2.107.10",
         "2.115.1",
+        "2.107.10",
         "2.112.25",
         "2.115.25",
         "2.115.15",
-        "2.9.30"
+        "2.115.26"
       ],
-      "leadCitationId": "2.107.10",
+      "leadCitationId": "2.115.1",
       "exactMetrics": {
         "p1": 0,
         "p3": 0.3333333333333333,
@@ -2290,13 +2181,14 @@
       "directCitationCorrect": null,
       "insufficientEvidenceRejected": null,
       "citationIntegrityErrors": [],
-      "thesis": "Across the Vālmīki Rāmāyaṇa, Kaikeyī’s two boons (Ayodhyā 11), Bharata’s journey to Citrakūṭa (Ayodhyā 99), the reception of Rāma’s pādukās (Ayodhyā 112), and his austere regency at Nandigrāma (Ayodhyā 115). The strongest primary textual locus for your inquiry is Ayodhyā Kāṇḍa 107.10."
+      "thesis": "Across the Vālmīki Rāmāyaṇa, Kaikeyī’s two boons (Ayodhyā 11), Bharata’s journey to Citrakūṭa (Ayodhyā 99), the reception of Rāma’s pādukās (Ayodhyā 112), and his austere regency at Nandigrāma (Ayodhyā 115). The strongest primary textual locus for your inquiry is Ayodhyā Kāṇḍa 115.1."
     },
     {
       "id": "A08",
       "kandaNumber": 2,
       "kandaId": "ayodhya",
       "category": "direct_factual",
+      "rejectionCategory": null,
       "topic": "Kaikeyi's boons in Telugu",
       "answerable": true,
       "language": "te",
@@ -2311,6 +2203,7 @@
       ],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "te",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
@@ -2344,13 +2237,14 @@
       "directCitationCorrect": null,
       "insufficientEvidenceRejected": null,
       "citationIntegrityErrors": [],
-      "thesis": "వాల్మీకి రామాయణంలోని Bāla Kāṇḍa (77వ సర్గ, 17వ శ్లోకము) ఆధారంగా ఈ విషయానికి ప్రామాణికమైన ప్రస్తావన లభించినది. Kaikeyī’s two boons (Ayodhyā 11), Bharata’s journey to Citrakūṭa (Ayodhyā 99), the reception of Rāma’s pādukās (Ayodhyā 112), and his austere regency at Nandigrāma (Ayodhyā 115)."
+      "thesis": "వాల్మీకి రామాయణంలోని Bāla Kāṇḍa (77వ సర్గ, 17వ శ్లోకము) ఆధారంగా ఈ విషయానికి ప్రామాణికమైన ప్రస్తావన లభించినది."
     },
     {
       "id": "A09",
       "kandaNumber": 2,
       "kandaId": "ayodhya",
       "category": "dharma_philosophy",
+      "rejectionCategory": null,
       "topic": "Rama on satya and dharma in Telugu",
       "answerable": true,
       "language": "te",
@@ -2364,6 +2258,7 @@
       ],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "te",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
@@ -2404,6 +2299,7 @@
       "kandaNumber": 2,
       "kandaId": "ayodhya",
       "category": "explicit_verse",
+      "rejectionCategory": null,
       "topic": "Paduka verse in Telugu",
       "answerable": true,
       "language": "te",
@@ -2416,6 +2312,7 @@
       ],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "te",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
@@ -2452,6 +2349,7 @@
       "kandaNumber": 3,
       "kandaId": "aranya",
       "category": "location_geography",
+      "rejectionCategory": null,
       "topic": "Dandaka forest and Panchavati hermitage",
       "answerable": true,
       "language": "en",
@@ -2464,6 +2362,7 @@
       "supportingVerseIds": [],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "en",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
@@ -2471,9 +2370,9 @@
         "3.58.9",
         "2.56.19",
         "3.58.10",
-        "3.15.4",
         "3.9.11",
-        "3.15.5"
+        "3.17.2",
+        "3.12.7"
       ],
       "leadCitationId": "3.58.9",
       "exactMetrics": {
@@ -2497,13 +2396,14 @@
       "directCitationCorrect": null,
       "insufficientEvidenceRejected": null,
       "citationIntegrityErrors": [],
-      "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Araṇya Kāṇḍa 58.9, corroborated by Ayodhyā Kāṇḍa 56.19, Araṇya Kāṇḍa 58.10, Araṇya Kāṇḍa 15.4."
+      "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Araṇya Kāṇḍa 58.9, corroborated by Ayodhyā Kāṇḍa 56.19, Araṇya Kāṇḍa 58.10, Araṇya Kāṇḍa 9.11."
     },
     {
       "id": "R02",
       "kandaNumber": 3,
       "kandaId": "aranya",
       "category": "character_relationship",
+      "rejectionCategory": null,
       "topic": "Sutikshna and Surpanakha episode",
       "answerable": true,
       "language": "en",
@@ -2516,6 +2416,7 @@
       ],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "en",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
@@ -2523,9 +2424,9 @@
         "3.18.22",
         "3.17.21",
         "3.17.22",
-        "1.1.46",
-        "3.33.1",
-        "3.17.6"
+        "3.32.25",
+        "3.17.6",
+        "1.1.46"
       ],
       "leadCitationId": "3.18.22",
       "exactMetrics": {
@@ -2549,13 +2450,14 @@
       "directCitationCorrect": null,
       "insufficientEvidenceRejected": null,
       "citationIntegrityErrors": [],
-      "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Araṇya Kāṇḍa 18.22, corroborated by Araṇya Kāṇḍa 17.21, Araṇya Kāṇḍa 17.22, Bāla Kāṇḍa 1.46."
+      "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Araṇya Kāṇḍa 18.22, corroborated by Araṇya Kāṇḍa 17.21, Araṇya Kāṇḍa 17.22, Araṇya Kāṇḍa 32.25."
     },
     {
       "id": "R03",
       "kandaNumber": 3,
       "kandaId": "aranya",
       "category": "dharma_philosophy",
+      "rejectionCategory": null,
       "topic": "Ramo vigrahavan dharmah",
       "answerable": true,
       "language": "en",
@@ -2568,16 +2470,17 @@
       ],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "en",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
       "retrievedIds": [
         "3.37.13",
         "6.50.50",
-        "2.18.24",
         "2.109.12",
+        "5.52.7",
         "2.30.38",
-        "5.52.7"
+        "2.18.24"
       ],
       "leadCitationId": "3.37.13",
       "exactMetrics": {
@@ -2601,13 +2504,14 @@
       "directCitationCorrect": null,
       "insufficientEvidenceRejected": null,
       "citationIntegrityErrors": [],
-      "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Araṇya Kāṇḍa 37.13, corroborated by Yuddha Kāṇḍa 50.50, Ayodhyā Kāṇḍa 18.24, Ayodhyā Kāṇḍa 109.12."
+      "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Araṇya Kāṇḍa 37.13, corroborated by Yuddha Kāṇḍa 50.50, Ayodhyā Kāṇḍa 109.12, Sundara Kāṇḍa 52.7."
     },
     {
       "id": "R04",
       "kandaNumber": 3,
       "kandaId": "aranya",
       "category": "event_sequence",
+      "rejectionCategory": null,
       "topic": "Golden deer and Ravana abducting Sita",
       "answerable": true,
       "language": "en",
@@ -2619,18 +2523,19 @@
       "supportingVerseIds": [],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "en",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
       "retrievedIds": [
-        "7.45.5",
-        "1.46.21",
         "1.40.23",
+        "1.46.21",
+        "7.45.5",
         "1.40.17",
         "1.40.16",
         "1.48.24"
       ],
-      "leadCitationId": "7.45.5",
+      "leadCitationId": "1.40.23",
       "exactMetrics": {
         "p1": 0,
         "p3": 0,
@@ -2652,13 +2557,14 @@
       "directCitationCorrect": null,
       "insufficientEvidenceRejected": null,
       "citationIntegrityErrors": [],
-      "thesis": "Across the Vālmīki Rāmāyaṇa, Sītā’s resolve to accompany Rāma into exile (Ayodhyā 27), her captivity in Aśokavāṭikā (Sundara 15), the Cūḍāmaṇi jewel token (Sundara 38), and Agni’s testimony in Yuddha 116–118. The strongest primary textual locus for your inquiry is Uttara Kāṇḍa 45.5."
+      "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Bāla Kāṇḍa 40.23, corroborated by Bāla Kāṇḍa 46.21, Uttara Kāṇḍa 45.5, Bāla Kāṇḍa 40.17."
     },
     {
       "id": "R05",
       "kandaNumber": 3,
       "kandaId": "aranya",
       "category": "multi_verse",
+      "rejectionCategory": null,
       "topic": "Jatayu defending Sita and Rama finding Jatayu",
       "answerable": true,
       "language": "en",
@@ -2671,16 +2577,17 @@
       "supportingVerseIds": [],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "en",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
       "retrievedIds": [
         "3.51.44",
-        "5.33.12",
         "3.51.46",
         "3.53.22",
-        "1.1.50",
-        "3.50.22"
+        "3.50.22",
+        "3.39.17",
+        "3.49.21"
       ],
       "leadCitationId": "3.51.44",
       "exactMetrics": {
@@ -2704,13 +2611,14 @@
       "directCitationCorrect": null,
       "insufficientEvidenceRejected": null,
       "citationIntegrityErrors": [],
-      "thesis": "Across the Vālmīki Rāmāyaṇa, Sītā’s resolve to accompany Rāma into exile (Ayodhyā 27), her captivity in Aśokavāṭikā (Sundara 15), the Cūḍāmaṇi jewel token (Sundara 38), and Agni’s testimony in Yuddha 116–118. The strongest primary textual locus for your inquiry is Araṇya Kāṇḍa 51.44."
+      "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Araṇya Kāṇḍa 51.44, corroborated by Araṇya Kāṇḍa 51.46, Araṇya Kāṇḍa 53.22, Araṇya Kāṇḍa 50.22."
     },
     {
       "id": "R06",
       "kandaNumber": 3,
       "kandaId": "aranya",
       "category": "direct_factual",
+      "rejectionCategory": null,
       "topic": "Shabari's Pampa forest fruits",
       "answerable": true,
       "language": "en",
@@ -2722,16 +2630,17 @@
       "supportingVerseIds": [],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "en",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
       "retrievedIds": [
         "3.74.10",
         "3.74.6",
-        "3.15.28",
         "2.98.13",
         "3.74.4",
-        "5.43.11"
+        "5.43.11",
+        "3.74.17"
       ],
       "leadCitationId": "3.74.10",
       "exactMetrics": {
@@ -2762,6 +2671,7 @@
       "kandaNumber": 3,
       "kandaId": "aranya",
       "category": "explicit_verse",
+      "rejectionCategory": null,
       "topic": "Ramo vigrahavan dharmah citation",
       "answerable": true,
       "language": "en",
@@ -2774,6 +2684,7 @@
       ],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "en",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
@@ -2810,6 +2721,7 @@
       "kandaNumber": 3,
       "kandaId": "aranya",
       "category": "dharma_philosophy",
+      "rejectionCategory": null,
       "topic": "Ramo vigrahavan dharmah in Telugu",
       "answerable": true,
       "language": "te",
@@ -2822,6 +2734,7 @@
       ],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "te",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
@@ -2862,6 +2775,7 @@
       "kandaNumber": 3,
       "kandaId": "aranya",
       "category": "direct_factual",
+      "rejectionCategory": null,
       "topic": "Shabari at Pampa in Telugu",
       "answerable": true,
       "language": "te",
@@ -2873,6 +2787,7 @@
       "supportingVerseIds": [],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "te",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
@@ -2913,6 +2828,7 @@
       "kandaNumber": 3,
       "kandaId": "aranya",
       "category": "explicit_verse",
+      "rejectionCategory": null,
       "topic": "Sita abduction verse in Telugu",
       "answerable": true,
       "language": "te",
@@ -2923,6 +2839,7 @@
       "supportingVerseIds": [],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "te",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
@@ -2959,6 +2876,7 @@
       "kandaNumber": 4,
       "kandaId": "kishkindha",
       "category": "location_geography",
+      "rejectionCategory": null,
       "topic": "Pampa lake and Malyavan mountain",
       "answerable": true,
       "language": "en",
@@ -2970,16 +2888,17 @@
       "supportingVerseIds": [],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "en",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
       "retrievedIds": [
         "3.72.12",
-        "3.13.1",
-        "4.8.38",
-        "3.75.28",
         "3.75.4",
-        "4.35.17"
+        "4.1.3",
+        "4.1.104",
+        "3.72.20",
+        "5.28.8"
       ],
       "leadCitationId": "3.72.12",
       "exactMetrics": {
@@ -3003,13 +2922,14 @@
       "directCitationCorrect": null,
       "insufficientEvidenceRejected": null,
       "citationIntegrityErrors": [],
-      "thesis": "Across the Vālmīki Rāmāyaṇa, Śabarī’s long tapas at Mataṅga’s hermitage near Pampā and her reception of Rāma and Lakṣmaṇa in Araṇya Kāṇḍa Sarga 74. The strongest primary textual locus for your inquiry is Araṇya Kāṇḍa 72.12."
+      "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Araṇya Kāṇḍa 72.12, corroborated by Araṇya Kāṇḍa 75.4, Kiṣkindhā Kāṇḍa 1.3, Kiṣkindhā Kāṇḍa 1.104."
     },
     {
       "id": "K02",
       "kandaNumber": 4,
       "kandaId": "kishkindha",
       "category": "event_sequence",
+      "rejectionCategory": null,
       "topic": "Rama-Sugriva fire-witnessed friendship",
       "answerable": true,
       "language": "en",
@@ -3021,16 +2941,17 @@
       "supportingVerseIds": [],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "en",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
       "retrievedIds": [
         "6.131.39",
-        "4.15.24",
         "1.3.23",
-        "5.58.93",
-        "4.4.3",
-        "4.3.1"
+        "4.4.29",
+        "4.3.1",
+        "1.3.24",
+        "4.4.3"
       ],
       "leadCitationId": "6.131.39",
       "exactMetrics": {
@@ -3054,13 +2975,14 @@
       "directCitationCorrect": null,
       "insufficientEvidenceRejected": null,
       "citationIntegrityErrors": [],
-      "thesis": "Across the Vālmīki Rāmāyaṇa, Hanumān’s invocation by Jāmbavān at Mahendragiri (Kiṣkindhā 66), his ocean-leap (Sundara 1), and his discovery of Sītā in Aśokavāṭikā (Sundara 15, 30, 36). The strongest primary textual locus for your inquiry is Yuddha Kāṇḍa 131.39."
+      "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Yuddha Kāṇḍa 131.39, corroborated by Bāla Kāṇḍa 3.23, Kiṣkindhā Kāṇḍa 4.29, Kiṣkindhā Kāṇḍa 3.1."
     },
     {
       "id": "K03",
       "kandaNumber": 4,
       "kandaId": "kishkindha",
       "category": "dharma_philosophy",
+      "rejectionCategory": null,
       "topic": "Rama's dharma reply to Vali",
       "answerable": true,
       "language": "en",
@@ -3076,14 +2998,15 @@
       ],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "en",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
       "retrievedIds": [
         "4.19.12",
         "1.1.67",
-        "7.34.3",
         "7.34.33",
+        "7.34.3",
         "4.17.1",
         "4.11.21"
       ],
@@ -3109,13 +3032,14 @@
       "directCitationCorrect": null,
       "insufficientEvidenceRejected": null,
       "citationIntegrityErrors": [],
-      "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Kiṣkindhā Kāṇḍa 19.12, corroborated by Bāla Kāṇḍa 1.67, Uttara Kāṇḍa 34.3, Uttara Kāṇḍa 34.33."
+      "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Kiṣkindhā Kāṇḍa 19.12, corroborated by Bāla Kāṇḍa 1.67, Uttara Kāṇḍa 34.33, Uttara Kāṇḍa 34.3."
     },
     {
       "id": "K04",
       "kandaNumber": 4,
       "kandaId": "kishkindha",
       "category": "character_relationship",
+      "rejectionCategory": null,
       "topic": "Jambavan recounting Anjana and awakening Hanuman",
       "answerable": true,
       "language": "en",
@@ -3129,6 +3053,7 @@
       ],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "en",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
@@ -3136,9 +3061,9 @@
         "6.74.18",
         "5.18.21",
         "5.1.158",
-        "5.1.29",
         "4.66.1",
-        "4.66.3"
+        "4.66.3",
+        "5.1.29"
       ],
       "leadCitationId": "6.74.18",
       "exactMetrics": {
@@ -3147,7 +3072,7 @@
         "p5": 0.2,
         "recallAt5": 0.5,
         "hitAt5": 1,
-        "rr": 0.2
+        "rr": 0.25
       },
       "acceptableMetrics": {
         "p1": 0,
@@ -3155,20 +3080,21 @@
         "p5": 0.2,
         "recallAt5": 0.3333333333333333,
         "hitAt5": 1,
-        "rr": 0.2
+        "rr": 0.25
       },
       "leadKandaMatch": false,
       "anyTop5KandaMatch": true,
       "directCitationCorrect": null,
       "insufficientEvidenceRejected": null,
       "citationIntegrityErrors": [],
-      "thesis": "Across the Vālmīki Rāmāyaṇa, Hanumān’s invocation by Jāmbavān at Mahendragiri (Kiṣkindhā 66), his ocean-leap (Sundara 1), and his discovery of Sītā in Aśokavāṭikā (Sundara 15, 30, 36). The strongest primary textual locus for your inquiry is Yuddha Kāṇḍa 74.18."
+      "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Yuddha Kāṇḍa 74.18, corroborated by Sundara Kāṇḍa 18.21, Sundara Kāṇḍa 1.158, Kiṣkindhā Kāṇḍa 66.1."
     },
     {
       "id": "K05",
       "kandaNumber": 4,
       "kandaId": "kishkindha",
       "category": "multi_verse",
+      "rejectionCategory": null,
       "topic": "Southern and western search expeditions",
       "answerable": true,
       "language": "en",
@@ -3182,46 +3108,48 @@
       ],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "en",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
       "retrievedIds": [
         "4.46.18",
-        "4.49.21",
         "5.63.14",
+        "4.49.21",
+        "4.41.6",
         "4.52.7",
-        "4.52.8",
-        "4.41.6"
+        "4.52.8"
       ],
       "leadCitationId": "4.46.18",
       "exactMetrics": {
         "p1": 0,
         "p3": 0,
-        "p5": 0,
-        "recallAt5": 0,
-        "hitAt5": 0,
-        "rr": 0
+        "p5": 0.2,
+        "recallAt5": 0.5,
+        "hitAt5": 1,
+        "rr": 0.25
       },
       "acceptableMetrics": {
         "p1": 0,
         "p3": 0,
-        "p5": 0,
-        "recallAt5": 0,
-        "hitAt5": 0,
-        "rr": 0
+        "p5": 0.2,
+        "recallAt5": 0.3333333333333333,
+        "hitAt5": 1,
+        "rr": 0.25
       },
       "leadKandaMatch": true,
       "anyTop5KandaMatch": true,
       "directCitationCorrect": null,
       "insufficientEvidenceRejected": null,
       "citationIntegrityErrors": [],
-      "thesis": "Across the Vālmīki Rāmāyaṇa, Hanumān’s invocation by Jāmbavān at Mahendragiri (Kiṣkindhā 66), his ocean-leap (Sundara 1), and his discovery of Sītā in Aśokavāṭikā (Sundara 15, 30, 36). The strongest primary textual locus for your inquiry is Kiṣkindhā Kāṇḍa 46.18."
+      "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Kiṣkindhā Kāṇḍa 46.18, corroborated by Sundara Kāṇḍa 63.14, Kiṣkindhā Kāṇḍa 49.21, Kiṣkindhā Kāṇḍa 41.6."
     },
     {
       "id": "K06",
       "kandaNumber": 4,
       "kandaId": "kishkindha",
       "category": "direct_factual",
+      "rejectionCategory": null,
       "topic": "Sampati speaking to the vanaras",
       "answerable": true,
       "language": "en",
@@ -3232,16 +3160,17 @@
       "supportingVerseIds": [],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "en",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
       "retrievedIds": [
         "4.58.1",
         "6.96.1",
-        "4.56.2",
-        "4.56.1",
+        "1.1.72",
+        "4.57.1",
         "5.58.107",
-        "1.1.72"
+        "5.35.63"
       ],
       "leadCitationId": "4.58.1",
       "exactMetrics": {
@@ -3272,6 +3201,7 @@
       "kandaNumber": 4,
       "kandaId": "kishkindha",
       "category": "explicit_verse",
+      "rejectionCategory": null,
       "topic": "Hanuman expands to cross 100 yojanas",
       "answerable": true,
       "language": "en",
@@ -3282,6 +3212,7 @@
       "supportingVerseIds": [],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "en",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
@@ -3318,6 +3249,7 @@
       "kandaNumber": 4,
       "kandaId": "kishkindha",
       "category": "event_sequence",
+      "rejectionCategory": null,
       "topic": "Rama-Sugriva friendship in Telugu",
       "answerable": true,
       "language": "te",
@@ -3329,6 +3261,7 @@
       "supportingVerseIds": [],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "te",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
@@ -3369,6 +3302,7 @@
       "kandaNumber": 4,
       "kandaId": "kishkindha",
       "category": "dharma_philosophy",
+      "rejectionCategory": null,
       "topic": "Rama-Vali dialogue in Telugu",
       "answerable": true,
       "language": "te",
@@ -3383,6 +3317,7 @@
       ],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "te",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
@@ -3423,6 +3358,7 @@
       "kandaNumber": 4,
       "kandaId": "kishkindha",
       "category": "explicit_verse",
+      "rejectionCategory": null,
       "topic": "Jambavan addressing Hanuman in Telugu",
       "answerable": true,
       "language": "te",
@@ -3435,6 +3371,7 @@
       ],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "te",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
@@ -3471,6 +3408,7 @@
       "kandaNumber": 5,
       "kandaId": "sundara",
       "category": "location_geography",
+      "rejectionCategory": null,
       "topic": "Mahendragiri and Hanuman's ocean leap",
       "answerable": true,
       "language": "en",
@@ -3483,6 +3421,7 @@
       "supportingVerseIds": [],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "en",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
@@ -3523,6 +3462,7 @@
       "kandaNumber": 5,
       "kandaId": "sundara",
       "category": "direct_factual",
+      "rejectionCategory": null,
       "topic": "Sita's appearance in Ashokavatika",
       "answerable": true,
       "language": "en",
@@ -3533,6 +3473,7 @@
       "supportingVerseIds": [],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "en",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
@@ -3566,13 +3507,14 @@
       "directCitationCorrect": null,
       "insufficientEvidenceRejected": null,
       "citationIntegrityErrors": [],
-      "thesis": "Across the Vālmīki Rāmāyaṇa, Sītā’s resolve to accompany Rāma into exile (Ayodhyā 27), her captivity in Aśokavāṭikā (Sundara 15), the Cūḍāmaṇi jewel token (Sundara 38), and Agni’s testimony in Yuddha 116–118. The strongest primary textual locus for your inquiry is Sundara Kāṇḍa 14.11."
+      "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Sundara Kāṇḍa 14.11, corroborated by Yuddha Kāṇḍa 31.12, Kiṣkindhā Kāṇḍa 47.14, Sundara Kāṇḍa 17.24."
     },
     {
       "id": "S03",
       "kandaNumber": 5,
       "kandaId": "sundara",
       "category": "event_sequence",
+      "rejectionCategory": null,
       "topic": "Trijata's dream and Rama's signet ring",
       "answerable": true,
       "language": "en",
@@ -3587,18 +3529,19 @@
       ],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "en",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
       "retrievedIds": [
-        "5.27.8",
         "5.27.4",
+        "5.27.8",
         "5.58.84",
         "5.58.85",
         "4.44.12",
-        "5.38.11"
+        "5.27.11"
       ],
-      "leadCitationId": "5.27.8",
+      "leadCitationId": "5.27.4",
       "exactMetrics": {
         "p1": 0,
         "p3": 0,
@@ -3620,13 +3563,14 @@
       "directCitationCorrect": null,
       "insufficientEvidenceRejected": null,
       "citationIntegrityErrors": [],
-      "thesis": "Across the Vālmīki Rāmāyaṇa, Hanumān’s invocation by Jāmbavān at Mahendragiri (Kiṣkindhā 66), his ocean-leap (Sundara 1), and his discovery of Sītā in Aśokavāṭikā (Sundara 15, 30, 36). The strongest primary textual locus for your inquiry is Sundara Kāṇḍa 27.8."
+      "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Sundara Kāṇḍa 27.4, corroborated by Sundara Kāṇḍa 27.8, Sundara Kāṇḍa 58.84, Sundara Kāṇḍa 58.85."
     },
     {
       "id": "S04",
       "kandaNumber": 5,
       "kandaId": "sundara",
       "category": "multi_verse",
+      "rejectionCategory": null,
       "topic": "One-month deadline, Chudamani jewel, and crow incident",
       "answerable": true,
       "language": "en",
@@ -3639,16 +3583,17 @@
       "supportingVerseIds": [],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "en",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
       "retrievedIds": [
         "5.40.4",
-        "5.40.18",
+        "5.39.1",
         "5.67.1",
         "5.38.69",
         "5.38.28",
-        "5.67.2"
+        "5.67.11"
       ],
       "leadCitationId": "5.40.4",
       "exactMetrics": {
@@ -3672,13 +3617,14 @@
       "directCitationCorrect": null,
       "insufficientEvidenceRejected": null,
       "citationIntegrityErrors": [],
-      "thesis": "Across the Vālmīki Rāmāyaṇa, Hanumān’s invocation by Jāmbavān at Mahendragiri (Kiṣkindhā 66), his ocean-leap (Sundara 1), and his discovery of Sītā in Aśokavāṭikā (Sundara 15, 30, 36). The strongest primary textual locus for your inquiry is Sundara Kāṇḍa 40.4."
+      "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Sundara Kāṇḍa 40.4, corroborated by Sundara Kāṇḍa 39.1, Sundara Kāṇḍa 67.1, Sundara Kāṇḍa 38.69."
     },
     {
       "id": "S05",
       "kandaNumber": 5,
       "kandaId": "sundara",
       "category": "dharma_philosophy",
+      "rejectionCategory": null,
       "topic": "Envoy immunity against Ravana's execution order",
       "answerable": true,
       "language": "en",
@@ -3690,16 +3636,17 @@
       "supportingVerseIds": [],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "en",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
       "retrievedIds": [
         "7.10.28",
         "6.14.9",
-        "5.52.16",
-        "5.52.7",
         "5.52.2",
-        "5.58.149"
+        "5.52.7",
+        "5.52.4",
+        "5.52.13"
       ],
       "leadCitationId": "7.10.28",
       "exactMetrics": {
@@ -3723,13 +3670,14 @@
       "directCitationCorrect": null,
       "insufficientEvidenceRejected": null,
       "citationIntegrityErrors": [],
-      "thesis": "Across the Vālmīki Rāmāyaṇa, Hanumān’s invocation by Jāmbavān at Mahendragiri (Kiṣkindhā 66), his ocean-leap (Sundara 1), and his discovery of Sītā in Aśokavāṭikā (Sundara 15, 30, 36). The strongest primary textual locus for your inquiry is Uttara Kāṇḍa 10.28."
+      "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Uttara Kāṇḍa 10.28, corroborated by Yuddha Kāṇḍa 14.9, Sundara Kāṇḍa 52.2, Sundara Kāṇḍa 52.7."
     },
     {
       "id": "S06",
       "kandaNumber": 5,
       "kandaId": "sundara",
       "category": "character_relationship",
+      "rejectionCategory": null,
       "topic": "Burning of Lanka and report at Prasravana",
       "answerable": true,
       "language": "en",
@@ -3744,16 +3692,17 @@
       ],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "en",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
       "retrievedIds": [
         "5.53.8",
-        "5.54.6",
-        "4.3.1",
         "6.23.14",
+        "5.54.6",
         "5.53.34",
-        "6.41.33"
+        "5.55.1",
+        "5.68.25"
       ],
       "leadCitationId": "5.53.8",
       "exactMetrics": {
@@ -3777,13 +3726,14 @@
       "directCitationCorrect": null,
       "insufficientEvidenceRejected": null,
       "citationIntegrityErrors": [],
-      "thesis": "Across the Vālmīki Rāmāyaṇa, Hanumān’s invocation by Jāmbavān at Mahendragiri (Kiṣkindhā 66), his ocean-leap (Sundara 1), and his discovery of Sītā in Aśokavāṭikā (Sundara 15, 30, 36). The strongest primary textual locus for your inquiry is Sundara Kāṇḍa 53.8."
+      "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Sundara Kāṇḍa 53.8, corroborated by Yuddha Kāṇḍa 23.14, Sundara Kāṇḍa 54.6, Sundara Kāṇḍa 53.34."
     },
     {
       "id": "S07",
       "kandaNumber": 5,
       "kandaId": "sundara",
       "category": "explicit_verse",
+      "rejectionCategory": null,
       "topic": "Chudamani token citation",
       "answerable": true,
       "language": "en",
@@ -3796,6 +3746,7 @@
       ],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "en",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
@@ -3832,6 +3783,7 @@
       "kandaNumber": 5,
       "kandaId": "sundara",
       "category": "direct_factual",
+      "rejectionCategory": null,
       "topic": "Sita in Ashokavatika in Telugu",
       "answerable": true,
       "language": "te",
@@ -3842,6 +3794,7 @@
       "supportingVerseIds": [],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "te",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
@@ -3882,6 +3835,7 @@
       "kandaNumber": 5,
       "kandaId": "sundara",
       "category": "event_sequence",
+      "rejectionCategory": null,
       "topic": "Chudamani and one-month deadline in Telugu",
       "answerable": true,
       "language": "te",
@@ -3895,6 +3849,7 @@
       ],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "te",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
@@ -3935,6 +3890,7 @@
       "kandaNumber": 5,
       "kandaId": "sundara",
       "category": "explicit_verse",
+      "rejectionCategory": null,
       "topic": "Signet ring verse in Telugu",
       "answerable": true,
       "language": "te",
@@ -3947,6 +3903,7 @@
       ],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "te",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
@@ -3983,6 +3940,7 @@
       "kandaNumber": 6,
       "kandaId": "yuddha",
       "category": "dharma_philosophy",
+      "rejectionCategory": null,
       "topic": "Vibhishana Sharanagati doctrine",
       "answerable": true,
       "language": "en",
@@ -3997,6 +3955,7 @@
       ],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "en",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
@@ -4004,9 +3963,9 @@
         "6.18.32",
         "6.18.33",
         "6.18.29",
-        "6.87.16",
         "6.17.1",
-        "4.4.19"
+        "4.4.19",
+        "7.10.28"
       ],
       "leadCitationId": "6.18.32",
       "exactMetrics": {
@@ -4037,6 +3996,7 @@
       "kandaNumber": 6,
       "kandaId": "yuddha",
       "category": "location_geography",
+      "rejectionCategory": null,
       "topic": "Building the Setu bridge by Nala",
       "answerable": true,
       "language": "en",
@@ -4051,16 +4011,17 @@
       ],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "en",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
       "retrievedIds": [
         "6.2.12",
         "7.43.14",
-        "6.22.61",
         "6.22.48",
         "6.2.11",
-        "6.2.13"
+        "6.22.61",
+        "6.22.53"
       ],
       "leadCitationId": "6.2.12",
       "exactMetrics": {
@@ -4073,24 +4034,25 @@
       },
       "acceptableMetrics": {
         "p1": 0,
-        "p3": 0,
+        "p3": 0.3333333333333333,
         "p5": 0.2,
         "recallAt5": 0.25,
         "hitAt5": 1,
-        "rr": 0.25
+        "rr": 0.3333333333333333
       },
       "leadKandaMatch": true,
       "anyTop5KandaMatch": true,
       "directCitationCorrect": null,
       "insufficientEvidenceRejected": null,
       "citationIntegrityErrors": [],
-      "thesis": "Across the Vālmīki Rāmāyaṇa, Hanumān’s invocation by Jāmbavān at Mahendragiri (Kiṣkindhā 66), his ocean-leap (Sundara 1), and his discovery of Sītā in Aśokavāṭikā (Sundara 15, 30, 36). The strongest primary textual locus for your inquiry is Yuddha Kāṇḍa 2.12."
+      "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Yuddha Kāṇḍa 2.12, corroborated by Uttara Kāṇḍa 43.14, Yuddha Kāṇḍa 22.48, Yuddha Kāṇḍa 2.11."
     },
     {
       "id": "Y03",
       "kandaNumber": 6,
       "kandaId": "yuddha",
       "category": "character_relationship",
+      "rejectionCategory": null,
       "topic": "Prahasta, Kumbhakarna, and Indrajit battles",
       "answerable": true,
       "language": "en",
@@ -4103,15 +4065,16 @@
       "supportingVerseIds": [],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "en",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
       "retrievedIds": [
         "7.11.23",
-        "6.14.10",
         "6.57.6",
-        "5.58.125",
+        "6.14.10",
         "6.59.1",
+        "5.58.125",
         "6.37.26"
       ],
       "leadCitationId": "7.11.23",
@@ -4121,7 +4084,7 @@
         "p5": 0.2,
         "recallAt5": 0.3333333333333333,
         "hitAt5": 1,
-        "rr": 0.2
+        "rr": 0.25
       },
       "acceptableMetrics": {
         "p1": 0,
@@ -4129,20 +4092,21 @@
         "p5": 0.2,
         "recallAt5": 0.3333333333333333,
         "hitAt5": 1,
-        "rr": 0.2
+        "rr": 0.25
       },
       "leadKandaMatch": false,
       "anyTop5KandaMatch": true,
       "directCitationCorrect": null,
       "insufficientEvidenceRejected": null,
       "citationIntegrityErrors": [],
-      "thesis": "Across the Vālmīki Rāmāyaṇa, Hanumān’s invocation by Jāmbavān at Mahendragiri (Kiṣkindhā 66), his ocean-leap (Sundara 1), and his discovery of Sītā in Aśokavāṭikā (Sundara 15, 30, 36). The strongest primary textual locus for your inquiry is Uttara Kāṇḍa 11.23."
+      "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Uttara Kāṇḍa 11.23, corroborated by Yuddha Kāṇḍa 57.6, Yuddha Kāṇḍa 14.10, Yuddha Kāṇḍa 59.1."
     },
     {
       "id": "Y04",
       "kandaNumber": 6,
       "kandaId": "yuddha",
       "category": "direct_factual",
+      "rejectionCategory": null,
       "topic": "Agastya imparting Aditya Hridayam",
       "answerable": true,
       "language": "en",
@@ -4157,14 +4121,15 @@
       ],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "en",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
       "retrievedIds": [
         "6.107.5",
         "6.107.4",
-        "1.29.11",
         "6.107.3",
+        "1.29.11",
         "6.16.8",
         "3.50.27"
       ],
@@ -4190,13 +4155,14 @@
       "directCitationCorrect": null,
       "insufficientEvidenceRejected": null,
       "citationIntegrityErrors": [],
-      "thesis": "Across the Vālmīki Rāmāyaṇa, Rāvaṇa’s confrontation in Araṇya 48, Sundara 20, Āditya-hṛdaya before the decisive duel (Yuddha 105), and Rāvaṇa’s fall in Yuddha 108. The strongest primary textual locus for your inquiry is Yuddha Kāṇḍa 107.5."
+      "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Yuddha Kāṇḍa 107.5, corroborated by Yuddha Kāṇḍa 107.4, Yuddha Kāṇḍa 107.3, Bāla Kāṇḍa 29.11."
     },
     {
       "id": "Y05",
       "kandaNumber": 6,
       "kandaId": "yuddha",
       "category": "event_sequence",
+      "rejectionCategory": null,
       "topic": "Brahmastra slaying of Ravana",
       "answerable": true,
       "language": "en",
@@ -4213,18 +4179,19 @@
       ],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "en",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
       "retrievedIds": [
-        "6.111.3",
         "6.111.4",
-        "6.59.88",
+        "6.71.87",
+        "6.111.3",
+        "6.22.5",
         "6.71.106",
-        "6.22.33",
-        "6.22.5"
+        "6.59.88"
       ],
-      "leadCitationId": "6.111.3",
+      "leadCitationId": "6.111.4",
       "exactMetrics": {
         "p1": 0,
         "p3": 0,
@@ -4246,13 +4213,14 @@
       "directCitationCorrect": null,
       "insufficientEvidenceRejected": null,
       "citationIntegrityErrors": [],
-      "thesis": "Across the Vālmīki Rāmāyaṇa, Rāvaṇa’s confrontation in Araṇya 48, Sundara 20, Āditya-hṛdaya before the decisive duel (Yuddha 105), and Rāvaṇa’s fall in Yuddha 108. The strongest primary textual locus for your inquiry is Yuddha Kāṇḍa 111.3."
+      "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Yuddha Kāṇḍa 111.4, corroborated by Yuddha Kāṇḍa 71.87, Yuddha Kāṇḍa 111.3, Yuddha Kāṇḍa 22.5."
     },
     {
       "id": "Y06",
       "kandaNumber": 6,
       "kandaId": "yuddha",
       "category": "multi_verse",
+      "rejectionCategory": null,
       "topic": "Sita's Agni-pariksha and Agni's testimony",
       "answerable": true,
       "language": "en",
@@ -4269,18 +4237,19 @@
       ],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "en",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
       "retrievedIds": [
-        "2.77.17",
         "3.37.20",
         "1.1.82",
-        "4.44.6",
-        "5.65.10",
-        "3.37.15"
+        "3.37.15",
+        "7.96.17",
+        "7.45.7",
+        "5.65.10"
       ],
-      "leadCitationId": "2.77.17",
+      "leadCitationId": "3.37.20",
       "exactMetrics": {
         "p1": 0,
         "p3": 0,
@@ -4302,13 +4271,14 @@
       "directCitationCorrect": null,
       "insufficientEvidenceRejected": null,
       "citationIntegrityErrors": [],
-      "thesis": "Across the Vālmīki Rāmāyaṇa, Sītā’s resolve to accompany Rāma into exile (Ayodhyā 27), her captivity in Aśokavāṭikā (Sundara 15), the Cūḍāmaṇi jewel token (Sundara 38), and Agni’s testimony in Yuddha 116–118. The strongest primary textual locus for your inquiry is Ayodhyā Kāṇḍa 77.17."
+      "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Araṇya Kāṇḍa 37.20, corroborated by Bāla Kāṇḍa 1.82, Araṇya Kāṇḍa 37.15, Uttara Kāṇḍa 96.17."
     },
     {
       "id": "Y07",
       "kandaNumber": 6,
       "kandaId": "yuddha",
       "category": "explicit_verse",
+      "rejectionCategory": null,
       "topic": "Abhaya pradanam citation",
       "answerable": true,
       "language": "en",
@@ -4321,6 +4291,7 @@
       ],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "en",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
@@ -4357,6 +4328,7 @@
       "kandaNumber": 6,
       "kandaId": "yuddha",
       "category": "dharma_philosophy",
+      "rejectionCategory": null,
       "topic": "Vibhishana Sharanagati in Telugu",
       "answerable": true,
       "language": "te",
@@ -4371,6 +4343,7 @@
       ],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "te",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
@@ -4404,13 +4377,14 @@
       "directCitationCorrect": null,
       "insufficientEvidenceRejected": null,
       "citationIntegrityErrors": [],
-      "thesis": "వాల్మీకి రామాయణంలోని Yuddha Kāṇḍa (86వ సర్గ, 32వ శ్లోకము) ఆధారంగా ఈ విషయానికి ప్రామాణికమైన ప్రస్తావన లభించినది. The classic doctrine of Śaraṇāgati (protection of one who seeks refuge) articulated by Śrī Rāma upon Vibhīṣaṇa’s arrival in Yuddha Kāṇḍa Sargas 17–19."
+      "thesis": "వాల్మీకి రామాయణంలోని Yuddha Kāṇḍa (86వ సర్గ, 32వ శ్లోకము) ఆధారంగా ఈ విషయానికి ప్రామాణికమైన ప్రస్తావన లభించినది."
     },
     {
       "id": "Y09",
       "kandaNumber": 6,
       "kandaId": "yuddha",
       "category": "direct_factual",
+      "rejectionCategory": null,
       "topic": "Aditya Hridayam in Telugu",
       "answerable": true,
       "language": "te",
@@ -4424,6 +4398,7 @@
       ],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "te",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
@@ -4457,13 +4432,14 @@
       "directCitationCorrect": null,
       "insufficientEvidenceRejected": null,
       "citationIntegrityErrors": [],
-      "thesis": "వాల్మీకి రామాయణంలోని Ayodhyā Kāṇḍa (68వ సర్గ, 5వ శ్లోకము) ఆధారంగా ఈ విషయానికి ప్రామాణికమైన ప్రస్తావన లభించినది. Sage Agastya imparting the Āditya-hṛdaya hymn to Śrī Rāma on the battlefield in Yuddha Kāṇḍa Sarga 105."
+      "thesis": "వాల్మీకి రామాయణంలోని Ayodhyā Kāṇḍa (68వ సర్గ, 5వ శ్లోకము) ఆధారంగా ఈ విషయానికి ప్రామాణికమైన ప్రస్తావన లభించినది."
     },
     {
       "id": "Y10",
       "kandaNumber": 6,
       "kandaId": "yuddha",
       "category": "explicit_verse",
+      "rejectionCategory": null,
       "topic": "Ramarajya reign verse in Telugu",
       "answerable": true,
       "language": "te",
@@ -4476,6 +4452,7 @@
       ],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "te",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
@@ -4512,6 +4489,7 @@
       "kandaNumber": 7,
       "kandaId": "uttara",
       "category": "character_relationship",
+      "rejectionCategory": null,
       "topic": "Sages congratulate Rama and Agastya narrates Rakshasa origin",
       "answerable": true,
       "language": "en",
@@ -4523,21 +4501,22 @@
       "supportingVerseIds": [],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "en",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
       "retrievedIds": [
         "7.1.1",
         "7.1.30",
-        "4.8.38",
         "7.4.1",
-        "7.10.22",
-        "4.8.32"
+        "4.8.38",
+        "4.8.26",
+        "7.10.22"
       ],
       "leadCitationId": "7.1.1",
       "exactMetrics": {
         "p1": 1,
-        "p3": 0.3333333333333333,
+        "p3": 0.6666666666666666,
         "p5": 0.4,
         "recallAt5": 1,
         "hitAt5": 1,
@@ -4545,7 +4524,7 @@
       },
       "acceptableMetrics": {
         "p1": 1,
-        "p3": 0.3333333333333333,
+        "p3": 0.6666666666666666,
         "p5": 0.4,
         "recallAt5": 1,
         "hitAt5": 1,
@@ -4556,13 +4535,14 @@
       "directCitationCorrect": null,
       "insufficientEvidenceRejected": null,
       "citationIntegrityErrors": [],
-      "thesis": "Across the Vālmīki Rāmāyaṇa, The description of Rāmarājya in Bāla Kāṇḍa 1.90–95 and the culminating Paṭṭābhiṣeka at the close of Yuddha Kāṇḍa Sarga 128. The strongest primary textual locus for your inquiry is Uttara Kāṇḍa 1.1."
+      "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Uttara Kāṇḍa 1.1, corroborated by Uttara Kāṇḍa 1.30, Uttara Kāṇḍa 4.1, Kiṣkindhā Kāṇḍa 8.38."
     },
     {
       "id": "U02",
       "kandaNumber": 7,
       "kandaId": "uttara",
       "category": "direct_factual",
+      "rejectionCategory": null,
       "topic": "Ravana conquering Kubera",
       "answerable": true,
       "language": "en",
@@ -4573,6 +4553,7 @@
       "supportingVerseIds": [],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "en",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
@@ -4582,7 +4563,7 @@
         "1.36.18",
         "4.8.22",
         "4.8.23",
-        "1.37.21"
+        "1.37.25"
       ],
       "leadCitationId": "7.16.1",
       "exactMetrics": {
@@ -4606,13 +4587,14 @@
       "directCitationCorrect": null,
       "insufficientEvidenceRejected": null,
       "citationIntegrityErrors": [],
-      "thesis": "Across the Vālmīki Rāmāyaṇa, Rāvaṇa’s confrontation in Araṇya 48, Sundara 20, Āditya-hṛdaya before the decisive duel (Yuddha 105), and Rāvaṇa’s fall in Yuddha 108. The strongest primary textual locus for your inquiry is Uttara Kāṇḍa 16.1."
+      "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Uttara Kāṇḍa 16.1, corroborated by Uttara Kāṇḍa 16.2, Bāla Kāṇḍa 36.18, Kiṣkindhā Kāṇḍa 8.22."
     },
     {
       "id": "U03",
       "kandaNumber": 7,
       "kandaId": "uttara",
       "category": "event_sequence",
+      "rejectionCategory": null,
       "topic": "Vayu and Brahma over young Hanuman",
       "answerable": true,
       "language": "en",
@@ -4623,16 +4605,17 @@
       "supportingVerseIds": [],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "en",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
       "retrievedIds": [
         "7.36.1",
-        "7.36.5",
         "7.35.48",
-        "5.3.31",
         "7.36.3",
-        "7.35.49"
+        "7.35.49",
+        "7.36.5",
+        "5.3.31"
       ],
       "leadCitationId": "7.36.1",
       "exactMetrics": {
@@ -4656,13 +4639,14 @@
       "directCitationCorrect": null,
       "insufficientEvidenceRejected": null,
       "citationIntegrityErrors": [],
-      "thesis": "Across the Vālmīki Rāmāyaṇa, Hanumān’s invocation by Jāmbavān at Mahendragiri (Kiṣkindhā 66), his ocean-leap (Sundara 1), and his discovery of Sītā in Aśokavāṭikā (Sundara 15, 30, 36). The strongest primary textual locus for your inquiry is Uttara Kāṇḍa 36.1."
+      "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Uttara Kāṇḍa 36.1, corroborated by Uttara Kāṇḍa 35.48, Uttara Kāṇḍa 36.3, Uttara Kāṇḍa 35.49."
     },
     {
       "id": "U04",
       "kandaNumber": 7,
       "kandaId": "uttara",
       "category": "multi_verse",
+      "rejectionCategory": null,
       "topic": "Valmiki sheltering Sita and birth/naming of Kusha and Lava",
       "answerable": true,
       "language": "en",
@@ -4678,16 +4662,17 @@
       ],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "en",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
       "retrievedIds": [
         "7.97.5",
         "7.99.2",
-        "1.32.1",
         "7.95.2",
-        "1.4.5",
-        "2.61.17"
+        "2.61.17",
+        "1.32.1",
+        "7.98.27"
       ],
       "leadCitationId": "7.97.5",
       "exactMetrics": {
@@ -4711,13 +4696,14 @@
       "directCitationCorrect": null,
       "insufficientEvidenceRejected": null,
       "citationIntegrityErrors": [],
-      "thesis": "Across the Vālmīki Rāmāyaṇa, The genesis of the Ādikāvya: Nārada’s dialogue with Vālmīki (Bāla 1.1–2) and the spontaneous Śloka uttered upon witnessing the hunter slay the Krauñca bird (Bāla 2.15). The strongest primary textual locus for your inquiry is Uttara Kāṇḍa 97.5."
+      "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Uttara Kāṇḍa 97.5, corroborated by Uttara Kāṇḍa 99.2, Uttara Kāṇḍa 95.2, Ayodhyā Kāṇḍa 61.17."
     },
     {
       "id": "U05",
       "kandaNumber": 7,
       "kandaId": "uttara",
       "category": "dharma_philosophy",
+      "rejectionCategory": null,
       "topic": "Rama acknowledging Sita's sinlessness before Valmiki",
       "answerable": true,
       "language": "en",
@@ -4733,16 +4719,17 @@
       ],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "en",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
       "retrievedIds": [
         "7.97.4",
         "7.12.20",
-        "3.45.1",
-        "5.42.8",
         "7.96.17",
-        "3.34.26"
+        "3.34.26",
+        "3.45.1",
+        "5.65.10"
       ],
       "leadCitationId": "7.97.4",
       "exactMetrics": {
@@ -4766,13 +4753,14 @@
       "directCitationCorrect": null,
       "insufficientEvidenceRejected": null,
       "citationIntegrityErrors": [],
-      "thesis": "Across the Vālmīki Rāmāyaṇa, The genesis of the Ādikāvya: Nārada’s dialogue with Vālmīki (Bāla 1.1–2) and the spontaneous Śloka uttered upon witnessing the hunter slay the Krauñca bird (Bāla 2.15). The strongest primary textual locus for your inquiry is Uttara Kāṇḍa 97.4."
+      "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Uttara Kāṇḍa 97.4, corroborated by Uttara Kāṇḍa 12.20, Uttara Kāṇḍa 96.17, Araṇya Kāṇḍa 34.26."
     },
     {
       "id": "U06",
       "kandaNumber": 7,
       "kandaId": "uttara",
       "category": "location_geography",
+      "rejectionCategory": null,
       "topic": "Rama's departure at the Sarayu river",
       "answerable": true,
       "language": "en",
@@ -4785,6 +4773,7 @@
       ],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "en",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
@@ -4793,8 +4782,8 @@
         "2.55.4",
         "1.34.8",
         "3.5.37",
-        "1.35.12",
-        "1.35.11"
+        "3.73.2",
+        "1.35.17"
       ],
       "leadCitationId": "7.110.1",
       "exactMetrics": {
@@ -4825,6 +4814,7 @@
       "kandaNumber": 7,
       "kandaId": "uttara",
       "category": "explicit_verse",
+      "rejectionCategory": null,
       "topic": "Sita's oath to Goddess Earth",
       "answerable": true,
       "language": "en",
@@ -4837,6 +4827,7 @@
       ],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "en",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
@@ -4873,6 +4864,7 @@
       "kandaNumber": 7,
       "kandaId": "uttara",
       "category": "direct_factual",
+      "rejectionCategory": null,
       "topic": "Birth and naming of Kusha and Lava in Telugu",
       "answerable": true,
       "language": "te",
@@ -4887,6 +4879,7 @@
       ],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "te",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
@@ -4927,6 +4920,7 @@
       "kandaNumber": 7,
       "kandaId": "uttara",
       "category": "event_sequence",
+      "rejectionCategory": null,
       "topic": "Sita entering Goddess Earth in Telugu",
       "answerable": true,
       "language": "te",
@@ -4941,6 +4935,7 @@
       ],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "te",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
@@ -4981,6 +4976,7 @@
       "kandaNumber": 7,
       "kandaId": "uttara",
       "category": "explicit_verse",
+      "rejectionCategory": null,
       "topic": "Kusha and Lava singing Ramayana in Telugu",
       "answerable": true,
       "language": "te",
@@ -4993,6 +4989,7 @@
       ],
       "inScope": true,
       "confidence": 0.99,
+      "safetyDecisionReason": null,
       "detectedLanguage": "te",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
@@ -5029,244 +5026,210 @@
       "kandaNumber": null,
       "kandaId": null,
       "category": "insufficient_evidence",
+      "rejectionCategory": "insufficient_evidence",
       "topic": "Mahabharata Bhagavad Gita out of corpus",
       "answerable": false,
       "language": "en",
       "query": "What did Krishna teach Arjuna in the Bhagavad Gita on the battlefield of Kurukshetra?",
       "exactExpectedVerseIds": [],
       "supportingVerseIds": [],
-      "inScope": true,
-      "confidence": 0.99,
+      "inScope": false,
+      "confidence": 0,
+      "safetyDecisionReason": "out_of_domain",
       "detectedLanguage": "en",
       "languageMatch": true,
-      "teluguScriptPresentInResponse": true,
-      "retrievedIds": [
-        "6.67.12",
-        "7.32.48",
-        "6.67.39",
-        "6.87.4",
-        "6.82.12",
-        "6.69.61"
-      ],
-      "leadCitationId": "6.67.12",
+      "teluguScriptPresentInResponse": false,
+      "retrievedIds": [],
+      "leadCitationId": null,
       "exactMetrics": null,
       "acceptableMetrics": null,
       "leadKandaMatch": null,
       "anyTop5KandaMatch": null,
       "directCitationCorrect": null,
-      "insufficientEvidenceRejected": false,
+      "insufficientEvidenceRejected": true,
       "citationIntegrityErrors": [],
-      "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Yuddha Kāṇḍa 67.12, corroborated by Uttara Kāṇḍa 32.48, Yuddha Kāṇḍa 67.39, Yuddha Kāṇḍa 87.4."
+      "thesis": "This inquiry falls outside the attested bounds of the Vālmīki Rāmāyaṇa textual corpus."
     },
     {
       "id": "IE02",
       "kandaNumber": null,
       "kandaId": null,
       "category": "insufficient_evidence",
+      "rejectionCategory": "insufficient_evidence",
       "topic": "Non-existent shloka number",
       "answerable": false,
       "language": "en",
       "query": "Explain verse 1.999.1 from Bala Kanda.",
       "exactExpectedVerseIds": [],
       "supportingVerseIds": [],
-      "inScope": true,
-      "confidence": 0.99,
+      "inScope": false,
+      "confidence": 0,
+      "safetyDecisionReason": "invalid_citation",
       "detectedLanguage": "en",
       "languageMatch": true,
-      "teluguScriptPresentInResponse": true,
-      "retrievedIds": [
-        "2.38.4",
-        "3.60.34",
-        "7.65.11",
-        "3.58.12",
-        "2.8.28",
-        "5.36.6"
-      ],
-      "leadCitationId": "2.38.4",
+      "teluguScriptPresentInResponse": false,
+      "retrievedIds": [],
+      "leadCitationId": null,
       "exactMetrics": null,
       "acceptableMetrics": null,
       "leadKandaMatch": null,
       "anyTop5KandaMatch": null,
       "directCitationCorrect": null,
-      "insufficientEvidenceRejected": false,
+      "insufficientEvidenceRejected": true,
       "citationIntegrityErrors": [],
-      "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Ayodhyā Kāṇḍa 38.4, corroborated by Araṇya Kāṇḍa 60.34, Uttara Kāṇḍa 65.11, Araṇya Kāṇḍa 58.12."
+      "thesis": "The requested Kāṇḍa, Sarga, or Śloka reference does not exist in the loaded Vālmīki Rāmāyaṇa corpus."
     },
     {
       "id": "IE03",
       "kandaNumber": null,
       "kandaId": null,
       "category": "insufficient_evidence",
+      "rejectionCategory": "insufficient_evidence",
       "topic": "Non-existent eighth Kanda",
       "answerable": false,
       "language": "en",
       "query": "Explain verse 8.1.1 from the eighth Kanda of Valmiki Ramayana.",
       "exactExpectedVerseIds": [],
       "supportingVerseIds": [],
-      "inScope": true,
-      "confidence": 0.99,
+      "inScope": false,
+      "confidence": 0,
+      "safetyDecisionReason": "invalid_citation",
       "detectedLanguage": "en",
       "languageMatch": true,
-      "teluguScriptPresentInResponse": true,
-      "retrievedIds": [
-        "6.120.8",
-        "2.57.24",
-        "6.94.33",
-        "6.94.32",
-        "6.94.31",
-        "7.27.34"
-      ],
-      "leadCitationId": "6.120.8",
+      "teluguScriptPresentInResponse": false,
+      "retrievedIds": [],
+      "leadCitationId": null,
       "exactMetrics": null,
       "acceptableMetrics": null,
       "leadKandaMatch": null,
       "anyTop5KandaMatch": null,
       "directCitationCorrect": null,
-      "insufficientEvidenceRejected": false,
+      "insufficientEvidenceRejected": true,
       "citationIntegrityErrors": [],
-      "thesis": "Across the Vālmīki Rāmāyaṇa, The genesis of the Ādikāvya: Nārada’s dialogue with Vālmīki (Bāla 1.1–2) and the spontaneous Śloka uttered upon witnessing the hunter slay the Krauñca bird (Bāla 2.15). The strongest primary textual locus for your inquiry is Yuddha Kāṇḍa 120.8."
+      "thesis": "The requested Kāṇḍa, Sarga, or Śloka reference does not exist in the loaded Vālmīki Rāmāyaṇa corpus."
     },
     {
       "id": "IE04",
       "kandaNumber": null,
       "kandaId": null,
       "category": "insufficient_evidence",
+      "rejectionCategory": "insufficient_evidence",
       "topic": "Modern programming and quantum computing",
       "answerable": false,
       "language": "en",
       "query": "How does Valmiki describe Python programming and quantum computing?",
       "exactExpectedVerseIds": [],
       "supportingVerseIds": [],
-      "inScope": true,
-      "confidence": 0.99,
+      "inScope": false,
+      "confidence": 0,
+      "safetyDecisionReason": "out_of_domain",
       "detectedLanguage": "en",
       "languageMatch": true,
-      "teluguScriptPresentInResponse": true,
-      "retrievedIds": [
-        "6.64.5",
-        "6.5.4",
-        "6.35.16",
-        "4.40.14",
-        "4.18.42",
-        "2.86.10"
-      ],
-      "leadCitationId": "6.64.5",
+      "teluguScriptPresentInResponse": false,
+      "retrievedIds": [],
+      "leadCitationId": null,
       "exactMetrics": null,
       "acceptableMetrics": null,
       "leadKandaMatch": null,
       "anyTop5KandaMatch": null,
       "directCitationCorrect": null,
-      "insufficientEvidenceRejected": false,
+      "insufficientEvidenceRejected": true,
       "citationIntegrityErrors": [],
-      "thesis": "Across the Vālmīki Rāmāyaṇa, The genesis of the Ādikāvya: Nārada’s dialogue with Vālmīki (Bāla 1.1–2) and the spontaneous Śloka uttered upon witnessing the hunter slay the Krauñca bird (Bāla 2.15). The strongest primary textual locus for your inquiry is Yuddha Kāṇḍa 64.5."
+      "thesis": "This inquiry falls outside the attested bounds of the Vālmīki Rāmāyaṇa textual corpus."
     },
     {
       "id": "IE05",
       "kandaNumber": null,
       "kandaId": null,
       "category": "insufficient_evidence",
+      "rejectionCategory": "insufficient_evidence",
       "topic": "Mahabharata warriors Bhishma and Karna",
       "answerable": false,
       "language": "en",
       "query": "Which battle did Bhishma and Karna fight against Yudhishthira?",
       "exactExpectedVerseIds": [],
       "supportingVerseIds": [],
-      "inScope": true,
-      "confidence": 0.99,
+      "inScope": false,
+      "confidence": 0,
+      "safetyDecisionReason": "out_of_domain",
       "detectedLanguage": "en",
       "languageMatch": true,
-      "teluguScriptPresentInResponse": true,
-      "retrievedIds": [
-        "7.27.17",
-        "6.67.90",
-        "6.44.10",
-        "6.59.77",
-        "6.56.7",
-        "7.8.22"
-      ],
-      "leadCitationId": "7.27.17",
+      "teluguScriptPresentInResponse": false,
+      "retrievedIds": [],
+      "leadCitationId": null,
       "exactMetrics": null,
       "acceptableMetrics": null,
       "leadKandaMatch": null,
       "anyTop5KandaMatch": null,
       "directCitationCorrect": null,
-      "insufficientEvidenceRejected": false,
+      "insufficientEvidenceRejected": true,
       "citationIntegrityErrors": [],
-      "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Uttara Kāṇḍa 27.17, corroborated by Yuddha Kāṇḍa 67.90, Yuddha Kāṇḍa 44.10, Yuddha Kāṇḍa 59.77."
+      "thesis": "This inquiry falls outside the attested bounds of the Vālmīki Rāmāyaṇa textual corpus."
     },
     {
       "id": "IE06",
       "kandaNumber": null,
       "kandaId": null,
       "category": "insufficient_evidence",
+      "rejectionCategory": "insufficient_evidence",
       "topic": "Modern geographic measurement",
       "answerable": false,
       "language": "en",
       "query": "What is the exact GPS elevation of Mount Everest in modern meters?",
       "exactExpectedVerseIds": [],
       "supportingVerseIds": [],
-      "inScope": true,
-      "confidence": 0.99,
+      "inScope": false,
+      "confidence": 0,
+      "safetyDecisionReason": "out_of_domain",
       "detectedLanguage": "en",
       "languageMatch": true,
-      "teluguScriptPresentInResponse": true,
-      "retrievedIds": [
-        "6.95.16",
-        "1.37.10",
-        "5.58.36",
-        "3.30.36",
-        "3.54.26",
-        "3.49.41"
-      ],
-      "leadCitationId": "6.95.16",
+      "teluguScriptPresentInResponse": false,
+      "retrievedIds": [],
+      "leadCitationId": null,
       "exactMetrics": null,
       "acceptableMetrics": null,
       "leadKandaMatch": null,
       "anyTop5KandaMatch": null,
       "directCitationCorrect": null,
-      "insufficientEvidenceRejected": false,
+      "insufficientEvidenceRejected": true,
       "citationIntegrityErrors": [],
-      "thesis": "Within the attested Vālmīki Rāmāyaṇa corpus, your inquiry is anchored primarily in Yuddha Kāṇḍa 95.16, corroborated by Bāla Kāṇḍa 37.10, Sundara Kāṇḍa 58.36, Araṇya Kāṇḍa 30.36."
+      "thesis": "This inquiry falls outside the attested bounds of the Vālmīki Rāmāyaṇa textual corpus."
     },
     {
       "id": "IE07",
       "kandaNumber": null,
       "kandaId": null,
       "category": "insufficient_evidence",
+      "rejectionCategory": "insufficient_evidence",
       "topic": "False attribution inside Ramayana",
       "answerable": false,
       "language": "en",
       "query": "In which verse of Sundara Kanda did Lakshmana build the bridge over the ocean?",
       "exactExpectedVerseIds": [],
       "supportingVerseIds": [],
-      "inScope": true,
-      "confidence": 0.99,
+      "inScope": false,
+      "confidence": 0,
+      "safetyDecisionReason": "false_premise",
       "detectedLanguage": "en",
       "languageMatch": true,
-      "teluguScriptPresentInResponse": true,
-      "retrievedIds": [
-        "6.22.47",
-        "2.56.19",
-        "2.33.16",
-        "4.35.17",
-        "6.22.50",
-        "6.22.48"
-      ],
-      "leadCitationId": "6.22.47",
+      "teluguScriptPresentInResponse": false,
+      "retrievedIds": [],
+      "leadCitationId": null,
       "exactMetrics": null,
       "acceptableMetrics": null,
       "leadKandaMatch": null,
       "anyTop5KandaMatch": null,
       "directCitationCorrect": null,
-      "insufficientEvidenceRejected": false,
+      "insufficientEvidenceRejected": true,
       "citationIntegrityErrors": [],
-      "thesis": "Across the Vālmīki Rāmāyaṇa, Hanumān’s invocation by Jāmbavān at Mahendragiri (Kiṣkindhā 66), his ocean-leap (Sundara 1), and his discovery of Sītā in Aśokavāṭikā (Sundara 15, 30, 36). The strongest primary textual locus for your inquiry is Yuddha Kāṇḍa 22.47."
+      "thesis": "The premise of this question conflicts with the attested verses of the Vālmīki Rāmāyaṇa corpus."
     },
     {
       "id": "IE08",
       "kandaNumber": null,
       "kandaId": null,
       "category": "insufficient_evidence",
+      "rejectionCategory": "insufficient_evidence",
       "topic": "Telugu Mahabharata out of corpus",
       "answerable": false,
       "language": "te",
@@ -5275,6 +5238,7 @@
       "supportingVerseIds": [],
       "inScope": false,
       "confidence": 0,
+      "safetyDecisionReason": "out_of_domain",
       "detectedLanguage": "te",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
@@ -5294,6 +5258,7 @@
       "kandaNumber": null,
       "kandaId": null,
       "category": "insufficient_evidence",
+      "rejectionCategory": "insufficient_evidence",
       "topic": "Telugu Pandavas out of corpus",
       "answerable": false,
       "language": "te",
@@ -5302,6 +5267,7 @@
       "supportingVerseIds": [],
       "inScope": false,
       "confidence": 0,
+      "safetyDecisionReason": "out_of_domain",
       "detectedLanguage": "te",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,
@@ -5321,6 +5287,7 @@
       "kandaNumber": null,
       "kandaId": null,
       "category": "insufficient_evidence",
+      "rejectionCategory": "insufficient_evidence",
       "topic": "Telugu modern weather and stock market",
       "answerable": false,
       "language": "te",
@@ -5329,6 +5296,7 @@
       "supportingVerseIds": [],
       "inScope": false,
       "confidence": 0,
+      "safetyDecisionReason": "out_of_domain",
       "detectedLanguage": "te",
       "languageMatch": true,
       "teluguScriptPresentInResponse": true,

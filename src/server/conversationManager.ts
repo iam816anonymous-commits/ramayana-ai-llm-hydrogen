@@ -508,16 +508,30 @@ const PURE_ELLIPSIS_STARTERS = new Set([
 ]);
 
 const OUT_OF_DOMAIN_GUARD = new Set([
-  'python', 'javascript', 'typescript', 'react', 'html', 'css', 'sql', 'database',
-  'docker', 'kubernetes', 'bitcoin', 'crypto', 'stock', 'nasdaq', 'weather',
+  'python', 'javascript', 'typescript', 'reactjs', 'html', 'css', 'sql', 'database',
+  'docker', 'kubernetes', 'bitcoin', 'crypto', 'stock', 'stocks', 'nasdaq', 'weather',
   'forecast', 'temperature', 'rain', 'climate', 'football', 'soccer', 'cricket',
-  'quantum', 'relativity', 'calculus', 'recipe', 'pizza', 'mortgage', 'chatgpt',
-  'openai', 'gemini', 'claude', 'machine', 'learning', 'neural', 'network',
-  'networks', 'programming', 'software', 'compiler', 'algorithm', 'linux',
-  'einstein', 'newton', 'photosynthesis', 'capital', 'france', 'paris', 'london',
-  'tokyo', 'mumbai', 'hyderabad', 'bangalore', 'mars', 'jupiter', 'laptop',
-  'smartphone', 'iphone', 'android', 'netflix', 'movie', 'election', 'tax',
+  'quantum', 'relativity', 'calculus', 'integral', 'derivative', 'recipe', 'pizza',
+  'mortgage', 'chatgpt', 'openai', 'gemini', 'claude', 'machine', 'learning', 'neural',
+  'network', 'networks', 'programming', 'coding', 'software', 'compiler', 'algorithm',
+  'linux', 'einstein', 'newton', 'darwin', 'photosynthesis', 'capital', 'france',
+  'paris', 'london', 'tokyo', 'mumbai', 'hyderabad', 'bangalore', 'mars', 'jupiter',
+  'laptop', 'smartphone', 'iphone', 'android', 'netflix', 'movie', 'election', 'tax',
+  'gps', 'everest', 'meters', 'kilometers', 'internet', 'wifi', 'email', 'robot',
+  'robots', 'spaceship', 'rocket', 'airplane', 'submarine', 'nuclear', 'laser',
+  'computer', 'computers', 'telephone', 'telephones', 'phone', 'railway', 'railways',
+  'train', 'trains', 'helicopter', 'electricity', 'skyscraper', 'camera', 'television', 'radio',
+  'penguin', 'kangaroo',
+  'dinosaur', 'dinosaurs', 'socrates', 'plato', 'aristotle', 'napoleon', 'waterloo',
+  'shakespeare', 'zeus', 'athena', 'mahabharata', 'mahabharat', 'bhagavad', 'gita',
+  'bhagavadgita', 'kurukshetra', 'pandava', 'pandavas', 'kaurava', 'kauravas',
+  'yudhishthira', 'yudhistira', 'duryodhana', 'bhishma', 'bisma', 'karna', 'dronacharya',
+  'shakuni', 'sakuni', 'draupadi', 'kunti', 'abhimanyu', 'ashwatthama', 'vidura',
+  'dhritarashtra', 'hastinapura', 'indraprastha', 'dushasana', 'shishupala', 'jarasandha',
 ]);
+
+const OUT_OF_DOMAIN_TELUGU_RX =
+  /(భగవద్గీత|కురుక్షేత్ర|పాండవులు|కౌరవులు|ద్రౌపది|దుర్యోధను|యుధిష్ఠిర|భీష్మ|కర్ణు|వాతావరణ|స్టాక్|మార్కెట్|కంప్యూటర్|పైథాన్|క్వాంటం|జిపిఎస్|ఎవరెస్ట్|న్యూటన్|ఐన్‌స్టీన్|కిరణజన్య|ఇంటర్నెట్|రోబోట్|రాకెట్|క్రికెట్|మహాభారత)/;
 
 function stripDiacriticsLower(text: string): string {
   return text
@@ -1112,9 +1126,20 @@ export class ConversationManager {
 
     const currentEntities = extractCanonicalEntities(trimmed);
     const currentEntityIds = new Set(currentEntities.map((e) => e.id));
-    const currentHasExplicitCitation = /\b[1-7]\s*[.\-:]\s*\d{1,3}\s*[.\-:]\s*\d{1,3}\b/.test(trimmed);
+    const currentHasExplicitCitation =
+      /\b\d{1,4}\s*[.\-:]\s*\d{1,4}\s*[.\-:]\s*\d{1,4}\b/.test(trimmed) ||
+      /\b(?:kanda|kāṇḍa|canto)\s*(?:0|[89]|[1-9]\d+)\b/i.test(trimmed) ||
+      /\b(?:0|[89]|[1-9]\d+|eighth|ninth|tenth|eleventh|twelfth|zeroth)\s*(?:th|st|nd|rd)?\s*(?:kanda|kāṇḍa|canto)\b/i.test(
+        trimmed
+      ) ||
+      /(?:sarga|chapter|canto|सर्ग|సర్గ)\s*\d{1,4}/i.test(trimmed) ||
+      (/\b(bala|baala|bāla|ayodhya|ayodhyā|aranya|araṇya|kishkindha|kiṣkindhā|kiskindha|sundara|yuddha|yudha|uttara)\b/i.test(
+        trimmed
+      ) &&
+        /\b\d{1,4}\s*[.\-:]\s*\d{1,4}\b/.test(trimmed));
 
     const hasOutOfDomainTerm =
+      OUT_OF_DOMAIN_TELUGU_RX.test(trimmed) ||
       surfaceWords.some((w) => OUT_OF_DOMAIN_GUARD.has(w)) ||
       canonWords.some((w) => OUT_OF_DOMAIN_GUARD.has(w));
 
@@ -1158,7 +1183,7 @@ export class ConversationManager {
 
     const isTopicBoundary =
       !isClarificationReply &&
-      ((hasOutOfDomainTerm && currentEntities.length === 0) ||
+      (hasOutOfDomainTerm ||
         currentHasExplicitCitation ||
         (currentEntities.length > 0 && (!hasAnaphora || currentSatisfiesTarget)) ||
         (!hasAnaphora && !isElliptical && !sequenceHint));
@@ -1370,7 +1395,7 @@ export class ConversationManager {
     const turn = this.analyzeTurnShift(trimmed, lastMsg);
 
     // Never inject prior Ramayana context onto out-of-domain questions or explicit verse citations
-    if ((turn.hasOutOfDomainTerm && turn.currentEntities.length === 0) || turn.currentHasExplicitCitation) {
+    if (turn.hasOutOfDomainTerm || turn.currentHasExplicitCitation) {
       return {
         usedPriorContext: false,
         effectiveQuery: trimmed,
@@ -1457,9 +1482,18 @@ export class ConversationManager {
       const recencyWeight = i + 1;
 
       if (msg.role === 'user') {
-        const entities = extractCanonicalEntities(msg.content);
-        for (const def of entities) {
-          addScore(def, i, 12 * recencyWeight, 0);
+        const nextMsg = activeTopicMessages[i + 1];
+        const pairedAssistantRejected = Boolean(
+          nextMsg &&
+            nextMsg.role === 'assistant' &&
+            nextMsg.kind !== 'clarification' &&
+            nextMsg.scholarlyResponse?.inScope === false
+        );
+        if (!pairedAssistantRejected) {
+          const entities = extractCanonicalEntities(msg.content);
+          for (const def of entities) {
+            addScore(def, i, 12 * recencyWeight, 0);
+          }
         }
       } else if (
         msg.role === 'assistant' &&

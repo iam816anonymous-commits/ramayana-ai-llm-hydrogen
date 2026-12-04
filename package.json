@@ -11,6 +11,7 @@
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "test:conversations": "tsx scripts/testConversations.ts",
+    "test:safety": "tsx scripts/testSafety.ts",
     "eval": "tsx scripts/runEvaluation.ts"
   },
   "dependencies": {

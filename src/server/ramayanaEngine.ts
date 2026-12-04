@@ -17,6 +17,14 @@ import type {
   UnifiedShloka,
 } from '../shared/types';
 import { ramayanaNeuralModel, type NeuralModelStats } from './neuralModel';
+import {
+  checkFalsePremisePreRetrieval,
+  checkOutOfCorpusSubject,
+  filterCanonicalNoise,
+  inspectExplicitReferences,
+  validatePostRetrievalEvidence,
+  type SafetyRejectionReason,
+} from './safetyValidator';
 
 interface IndexedFields {
   english: string[];
@@ -42,13 +50,13 @@ const FIELD_WEIGHTS: Record<FieldName, number> = {
 };
 
 const KANDA_ALIASES: Array<{ pattern: RegExp; kandaNumber: number }> = [
-  { pattern: /\b(bala|baala|bāla|बाल|బాల)\b/i, kandaNumber: 1 },
-  { pattern: /\b(ayodhya|ayodhyā|अयोध्या|అయోధ్య)\b/i, kandaNumber: 2 },
-  { pattern: /\b(aranya|araṇya|अरण्य|అరణ్య)\b/i, kandaNumber: 3 },
-  { pattern: /\b(kishkindha|kiṣkindhā|kiskindha|किष्किन्धा|కిష్కింధ)\b/i, kandaNumber: 4 },
-  { pattern: /\b(sundara|सुन्दर|सुंदर|సుందర)\b/i, kandaNumber: 5 },
-  { pattern: /\b(yuddha|yudha|युद्ध|యుద్ధ)\b/i, kandaNumber: 6 },
-  { pattern: /\b(uttara|उत्तर|ఉత్తర)\b/i, kandaNumber: 7 },
+  { pattern: /(?:\b(?:bala|baala|bāla)\b|बाल|బాల)/i, kandaNumber: 1 },
+  { pattern: /(?:\b(?:ayodhya|ayodhyā)\b|अयोध्या|అయోధ్య)/i, kandaNumber: 2 },
+  { pattern: /(?:\b(?:aranya|araṇya)\b|अरण्य|అరణ్య)/i, kandaNumber: 3 },
+  { pattern: /(?:\b(?:kishkindha|kiṣkindhā|kiskindha)\b|किष्किन्धा|కిష్కింధ)/i, kandaNumber: 4 },
+  { pattern: /(?:\b(?:sundara)\b|सुन्दर|सुंदर|సుందర)/i, kandaNumber: 5 },
+  { pattern: /(?:\b(?:yuddha|yudha)\b|युद्ध|యుద్ధ)/i, kandaNumber: 6 },
+  { pattern: /(?:\b(?:uttara)\b|उत्तर|ఉత్తర)/i, kandaNumber: 7 },
 ];
 
 const CORE_RAMAYANA_ENTITIES = new Set([
@@ -108,13 +116,13 @@ const THEMATIC_ANCHORS: Array<{ terms: string[]; refs: string[]; note: string }>
   },
   {
     terms: ['ravana', 'dasagriva', 'dashagriva', 'kumbhakarna', 'indrajit'],
-    refs: ['3.48.1', '5.20.1', '6.59.1', '6.67.1', '6.105.1', '6.108.1'],
-    note: 'Rāvaṇa’s confrontation in Araṇya 48, Sundara 20, Āditya-hṛdaya before the decisive duel (Yuddha 105), and Rāvaṇa’s fall in Yuddha 108.',
+    refs: ['3.48.1', '5.20.1', '6.59.1', '6.67.1', '6.107.1', '6.111.18'],
+    note: 'Rāvaṇa’s confrontation in Araṇya 48, Sundara 20, Āditya-hṛdayam before the decisive duel (Yuddha 107), and Rāvaṇa’s fall in Yuddha 111.',
   },
   {
     terms: ['aditya', 'hridaya', 'surya', 'agastya', 'hymn'],
-    refs: ['6.105.1', '6.105.3', '6.105.4'],
-    note: 'Sage Agastya imparting the Āditya-hṛdaya hymn to Śrī Rāma on the battlefield in Yuddha Kāṇḍa Sarga 105.',
+    refs: ['6.107.1', '6.107.4', '6.107.27'],
+    note: 'Sage Agastya imparting the Āditya-hṛdayam hymn to Śrī Rāma on the battlefield in Yuddha Kāṇḍa Sarga 107.',
   },
   {
     terms: ['ramarajya', 'pattabhiseka', 'pattabhisheka', 'coronation', 'welfare'],
@@ -374,6 +382,15 @@ export class RamayanaScholarEngine {
     return this.verseById.get(id);
   }
 
+  public getTermDocFreq(term: string): number {
+    let maxDf = 0;
+    for (const field of Object.keys(this.invertedIndex) as FieldName[]) {
+      const df = this.invertedIndex[field].get(term)?.length ?? 0;
+      if (df > maxDf) maxDf = df;
+    }
+    return maxDf;
+  }
+
   /**
    * Resolves the immediate verified next verse in actual corpus order,
    * crossing sarga and kanda boundaries safely without ever fabricating an ID.
@@ -511,10 +528,69 @@ export class RamayanaScholarEngine {
     }
 
     const canonicalQuery = toPhoneticCanonical(cleanedQuery);
-    const canonicalWords = canonicalQuery.split(/\s+/).filter(Boolean);
+    const canonicalWords = filterCanonicalNoise(canonicalQuery.split(/\s+/).filter(Boolean));
     const canonicalWordSet = new Set(canonicalWords);
-    const queryTokens = tokenizeScholarly(cleanedQuery);
-    const explicitCite = this.parseExplicitCitation(cleanedQuery);
+    const queryTokens = filterCanonicalNoise(tokenizeScholarly(cleanedQuery));
+
+    // 1. Strict explicit verse / Kāṇḍa.Sarga.Śloka validation (never fall through on nonexistent IDs)
+    const explicitRefCheck = inspectExplicitReferences(
+      cleanedQuery,
+      (id) => this.verseById.get(id),
+      (kId, sarga) => this.getSarga(kId, sarga),
+      this.manifest
+    );
+    if (explicitRefCheck.hasExplicitRef && !explicitRefCheck.valid) {
+      return this.buildOutOfScopeResponse(
+        cleanedQuery,
+        detectedLanguage,
+        detectedScript,
+        queryTokens,
+        t0,
+        'invalid_citation',
+        undefined,
+        explicitRefCheck.rejectionDetail
+      );
+    }
+
+    const explicitCite = explicitRefCheck.hasExplicitRef
+      ? explicitRefCheck.primaryCite ?? null
+      : this.parseExplicitCitation(cleanedQuery);
+
+    // 2. Unbypassable out-of-corpus subject check (Mahabharata, Gita, tech, zero-DF foreign nouns)
+    const outOfCorpusRejection = checkOutOfCorpusSubject(cleanedQuery, canonicalWords, (t) =>
+      this.getTermDocFreq(t)
+    );
+    if (outOfCorpusRejection) {
+      return this.buildOutOfScopeResponse(
+        cleanedQuery,
+        detectedLanguage,
+        detectedScript,
+        queryTokens,
+        t0,
+        outOfCorpusRejection.reason,
+        undefined,
+        outOfCorpusRejection.detail
+      );
+    }
+
+    // 3. Conservative corpus-backed false-premise validation before retrieval
+    const falsePremiseRejection = checkFalsePremisePreRetrieval(
+      cleanedQuery,
+      (id) => this.verseById.get(id),
+      this.verses
+    );
+    if (falsePremiseRejection) {
+      return this.buildOutOfScopeResponse(
+        cleanedQuery,
+        detectedLanguage,
+        detectedScript,
+        queryTokens,
+        t0,
+        falsePremiseRejection.reason,
+        undefined,
+        falsePremiseRejection.detail
+      );
+    }
 
     const hasOutOfDomainTerm = canonicalWords.some((w) => OUT_OF_DOMAIN_SIGNALS.has(w));
     const hasCoreRamayanaEntity =
@@ -522,9 +598,12 @@ export class RamayanaScholarEngine {
       KANDA_ALIASES.some((a) => a.pattern.test(cleanedQuery)) ||
       explicitCite !== null;
 
-    // Activate compact retrieval context only for genuine follow-ups (never on topic shifts)
+    // Activate compact retrieval context only for genuine follow-ups (never on topic shifts or explicit citations)
     const activeContext =
-      retrievalContext && retrievalContext.isFollowUp && !retrievalContext.isTopicShift
+      !explicitRefCheck.hasExplicitRef &&
+      retrievalContext &&
+      retrievalContext.isFollowUp &&
+      !retrievalContext.isTopicShift
         ? retrievalContext
         : undefined;
 
@@ -576,6 +655,7 @@ export class RamayanaScholarEngine {
     const hasContextualContinuity = Boolean(
       activeContext &&
         !hasOutOfDomainTerm &&
+        !explicitRefCheck.hasExplicitRef &&
         (activeContext.sequenceHint === 'next_verse'
           ? verifiedAnchorVerses.length > 0
           : verifiedAnchorVerses.length > 0 ||
@@ -932,14 +1012,40 @@ export class RamayanaScholarEngine {
       }
     }
 
+    const evidenceValidation = validatePostRetrievalEvidence({
+      rawQuery: cleanedQuery,
+      canonicalWords,
+      queryTokens,
+      selected,
+      topPoolAll: reranked,
+      explicitCite: null,
+      isSequenceFollowUp: Boolean(activeContext?.sequenceHint),
+      thematicAnchorNote: bestAnchorOverlap >= 1 ? bestAnchor?.note : undefined,
+      thematicAnchorRefs: bestAnchor?.refs,
+      getVerseById: (id) => this.verseById.get(id),
+    });
+
+    if (!evidenceValidation.valid) {
+      return this.buildOutOfScopeResponse(
+        cleanedQuery,
+        detectedLanguage,
+        detectedScript,
+        queryTokens,
+        t0,
+        evidenceValidation.rejection?.reason || 'insufficient_evidence',
+        neuralPred,
+        evidenceValidation.rejection?.detail
+      );
+    }
+
     return this.synthesizeScholarlyResponse({
       query: cleanedQuery,
       detectedLanguage,
       detectedScript,
       canonicalTokens: queryTokens,
       directCitationMatch: null,
-      evidence: selected,
-      thematicNote: bestAnchorOverlap >= 1 ? bestAnchor?.note : undefined,
+      evidence: evidenceValidation.verifiedEvidence,
+      thematicNote: evidenceValidation.safeThematicNote,
       neuralPred,
       t0,
     });
@@ -951,35 +1057,60 @@ export class RamayanaScholarEngine {
     script: ReturnType<typeof detectScript>,
     tokens: string[],
     t0: number,
-    reason: 'empty' | 'out_of_domain' | 'insufficient_evidence',
-    neuralPred?: ReturnType<typeof ramayanaNeuralModel.predict>
+    reason: SafetyRejectionReason,
+    neuralPred?: ReturnType<typeof ramayanaNeuralModel.predict>,
+    rejectionDetail?: string
   ): ScholarlyResponse {
+    const enThesisByReason: Record<SafetyRejectionReason, string> = {
+      empty: 'No scholarly inquiry was provided.',
+      out_of_domain:
+        'This inquiry falls outside the attested bounds of the Vālmīki Rāmāyaṇa textual corpus.',
+      invalid_citation:
+        'The requested Kāṇḍa, Sarga, or Śloka reference does not exist in the loaded Vālmīki Rāmāyaṇa corpus.',
+      false_premise:
+        'The premise of this question conflicts with the attested verses of the Vālmīki Rāmāyaṇa corpus.',
+      insufficient_evidence:
+        'The loaded Vālmīki Rāmāyaṇa corpus does not contain sufficient textual evidence to answer this inquiry.',
+    };
+
+    const enBodyDefault =
+      reason === 'invalid_citation'
+        ? 'No verse was retrieved or extrapolated for this non-existent citation. Valid references span Kāṇḍas 1 through 7 (Bāla through Uttara) within each Kāṇḍa’s attested Sarga and Śloka bounds.'
+        : reason === 'false_premise'
+          ? 'Because this question asserts an unattested character action, relationship, or Kāṇḍa attribution, the engine declines to fabricate supporting verses.'
+          : reason === 'out_of_domain'
+            ? 'By architectural design, this scholarly engine is strictly restricted to the seven Kāṇḍas of the Vālmīki Rāmāyaṇa (Bāla through Uttara) and their verified Sanskrit, English, Telugu, and Hindi recensions. It does not speculate on modern, technical, or external subjects lacking textual grounding in Vālmīki’s verses.'
+            : 'No sufficiently grounded shloka or commentary locus matched your query across the 24,483 indexed verses. Please refine your inquiry with Sanskrit terms (Devanagari, IAST, or Harvard-Kyoto), Telugu terms, character names, philosophical themes, or an explicit citation such as "1.1.1" or "Sundara Kanda 15.18".';
+
     const messages: Record<ScholarlyLanguage, { thesis: string; body: string }> = {
       en: {
-        thesis:
-          'This inquiry falls outside the attested bounds of the Vālmīki Rāmāyaṇa textual corpus.',
-        body:
-          reason === 'out_of_domain'
-            ? 'By architectural design, this scholarly engine is strictly restricted to the seven Kāṇḍas of the Vālmīki Rāmāyaṇa (Bāla through Uttara) and their verified Sanskrit, English, Telugu, and Hindi recensions. It does not speculate on modern, technical, or external subjects lacking textual grounding in Vālmīki’s verses.'
-            : 'No sufficiently grounded shloka or commentary locus matched your query across the 24,483 indexed verses. Please refine your inquiry with Sanskrit terms (Devanagari, IAST, or Harvard-Kyoto), Telugu terms, character names, philosophical themes, or an explicit citation such as "1.1.1" or "Sundara Kanda 15.18".',
+        thesis: enThesisByReason[reason],
+        body: rejectionDetail ? `${rejectionDetail} ${enBodyDefault}` : enBodyDefault,
       },
       te: {
         thesis:
-          'ఈ ప్రశ్న వాల్మీకి రామాయణ ప్రామాణిక గ్రంథ పరిధికి వెలుపల ఉన్నది లేదా తగిన శ్లోక ఆధారం లభించలేదు.',
-        body:
-          'ఈ విద్వత్ వ్యవస్థ కేవలం వాల్మీకి రామాయణంలోని ఏడు కాండల (బాలకాండ నుండి ఉత్తరకాండ వరకు) శ్లోకాలు, సంస్కృత ప్రతిపదార్థాలు, మరియు తెలుగు/ఆంగ్ల వ్యాఖ్యానాల ఆధారంగా మాత్రమే సమాధానము ఇస్తుంది. ఇతర విషయాలపై ఊహాగానాలు చేయదు.',
+          reason === 'invalid_citation'
+            ? 'పేర్కొన్న కాండ, సర్గ లేదా శ్లోక సంఖ్య వాల్మీకి రామాయణ గ్రంథంలో లేదు.'
+            : reason === 'false_premise'
+              ? 'ఈ ప్రశ్నలోని ప్రతిపాదన వాల్మీకి రామాయణ శ్లోకాలతో సరిపోలడం లేదు.'
+              : 'ఈ ప్రశ్న వాల్మీకి రామాయణ ప్రామాణిక గ్రంథ పరిధికి వెలుపల ఉన్నది లేదా తగిన శ్లోక ఆధారం లభించలేదు.',
+        body: rejectionDetail
+          ? `${rejectionDetail} — ఈ విద్వత్ వ్యవస్థ కేవలం వాల్మీకి రామాయణంలోని ఏడు కాండల శ్లోకాల ఆధారంగా మాత్రమే సమాధానము ఇస్తుంది.`
+          : 'ఈ విద్వత్ వ్యవస్థ కేవలం వాల్మీకి రామాయణంలోని ఏడు కాండల (బాలకాండ నుండి ఉత్తరకాండ వరకు) శ్లోకాలు, సంస్కృత ప్రతిపదార్థాలు, మరియు తెలుగు/ఆంగ్ల వ్యాఖ్యానాల ఆధారంగా మాత్రమే సమాధానము ఇస్తుంది. ఇతర విషయాలపై ఊహాగానాలు చేయదు.',
       },
       sa: {
         thesis:
-          'एषः प्रश्नः वाल्मीकिरामायणस्य प्रमाणितग्रन्थसीमायाः बहिर्भूतः वर्तते।',
-        body:
-          'इदं शास्त्रीयं तन्त्रं केवलं वाल्मीकिरामायणस्य सप्तकाण्डेषु स्थितानां श्लोकानां व्याख्यानानां च आधारेण एव उत्तरं ददाति। ग्रन्थबाह्यविषयेषु अनुमानात् विरमति।',
+          'एषः प्रश्नः वाल्मीकिरामायणस्य प्रमाणितग्रन्थसीमायाः बहिर्भूतः अथवा असङ्गतः वर्तते।',
+        body: rejectionDetail
+          ? `${rejectionDetail} — इदं शास्त्रीयं तन्त्रं केवलं प्रमाणितश्लोकाधारेण एव उत्तरं ददाति।`
+          : 'इदं शास्त्रीयं तन्त्रं केवलं वाल्मीकिरामायणस्य सप्तकाण्डेषु स्थितानां श्लोकानां व्याख्यानानां च आधारेण एव उत्तरं ददाति। ग्रन्थबाह्यविषयेषु अनुमानात् विरमति।',
       },
       hi: {
         thesis:
-          'यह प्रश्न वाल्मीकि रामायण के प्रमाणित पाठ-संग्रह की सीमा से बाहर है।',
-        body:
-          'यह शास्त्रीय प्रणाली केवल वाल्मीकि रामायण के सातों काण्डों के श्लोकों और उनके प्रामाणिक भाष्यों के आधार पर ही उत्तर देती है। ग्रंथ से बाहर के विषयों पर यह अनुमान नहीं लगाती।',
+          'यह प्रश्न वाल्मीकि रामायण के प्रमाणित पाठ-संग्रह की सीमा से बाहर है अथवा असंगत आधार पर है।',
+        body: rejectionDetail
+          ? `${rejectionDetail} — यह प्रणाली केवल प्रमाणित श्लोकों के आधार पर उत्तर देती है।`
+          : 'यह शास्त्रीय प्रणाली केवल वाल्मीकि रामायण के सातों काण्डों के श्लोकों और उनके प्रामाणिक भाष्यों के आधार पर ही उत्तर देती है। ग्रंथ से बाहर के विषयों पर यह अनुमान नहीं लगाती।',
       },
     };
 
@@ -1012,6 +1143,11 @@ export class RamayanaScholarEngine {
         directCitationMatch: null,
         corpusCoverageCount: this.verses.length,
         processingMs: Date.now() - t0,
+        safetyDecision: {
+          status: 'rejected',
+          reason,
+          ...(rejectionDetail ? { detail: rejectionDetail } : {}),
+        },
         neuralInference: neuralPred && stats
           ? {
               intent: neuralPred.intent,
@@ -1142,6 +1278,7 @@ export class RamayanaScholarEngine {
           directCitationMatch,
           corpusCoverageCount: this.verses.length,
           processingMs: Date.now() - t0,
+          safetyDecision: { status: 'answered' },
           neuralInference: neuralTrace,
         },
       };
@@ -1181,6 +1318,7 @@ export class RamayanaScholarEngine {
           directCitationMatch,
           corpusCoverageCount: this.verses.length,
           processingMs: Date.now() - t0,
+          safetyDecision: { status: 'answered' },
           neuralInference: neuralTrace,
         },
       };
@@ -1223,6 +1361,7 @@ export class RamayanaScholarEngine {
           directCitationMatch,
           corpusCoverageCount: this.verses.length,
           processingMs: Date.now() - t0,
+          safetyDecision: { status: 'answered' },
           neuralInference: neuralTrace,
         },
       };
@@ -1296,6 +1435,7 @@ export class RamayanaScholarEngine {
         directCitationMatch,
         corpusCoverageCount: this.verses.length,
         processingMs: Date.now() - t0,
+        safetyDecision: { status: 'answered' },
         neuralInference: neuralTrace,
       },
     };

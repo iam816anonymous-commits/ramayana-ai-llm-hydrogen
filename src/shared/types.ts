@@ -99,6 +99,16 @@ export interface ScholarlyResponse {
     directCitationMatch: string | null;
     corpusCoverageCount: number;
     processingMs: number;
+    safetyDecision?: {
+      status: 'answered' | 'rejected';
+      reason?:
+        | 'empty'
+        | 'out_of_domain'
+        | 'invalid_citation'
+        | 'false_premise'
+        | 'insufficient_evidence';
+      detail?: string;
+    };
     neuralInference?: {
       intent: string;
       intentConfidence: number;
